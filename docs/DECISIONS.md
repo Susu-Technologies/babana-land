@@ -8,3 +8,4 @@
 | 2026-12-09 | Premier quartier modélisé : Mvog-Mbi ; joysticks autorisés « mais soyons réels » | Steve |
 | 2026-12-09 | Démarche : prototype 3D navigateur (Three.js) pour valider, puis Godot 4 | Steve + Hark |
 | 2026-12-09 | Ce dépôt GitHub sert de mémoire du projet (specs + progression) | Steve |
+| 2026-12-09 | Conduite réaliste (physique moto, inclinaison) et collisions solides avec véhicules et piétons | Steve |
