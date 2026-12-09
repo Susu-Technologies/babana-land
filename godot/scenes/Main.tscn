@@ -1,0 +1,75 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/World/CityBuilder.cs" id="1_city"]
+[ext_resource type="PackedScene" path="res://scenes/Moto.tscn" id="2_moto"]
+[ext_resource type="Script" path="res://scripts/Vehicle/CameraRig.cs" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/Audio/EngineSound.cs" id="4_engine"]
+[ext_resource type="Script" path="res://scripts/World/GpsArrow.cs" id="5_gps"]
+[ext_resource type="Script" path="res://scripts/UI/Hud.cs" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/Core/GameManager.cs" id="7_game"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+sky_top_color = Color(0.38, 0.62, 0.86, 1)
+sky_horizon_color = Color(0.78, 0.82, 0.86, 1)
+ground_bottom_color = Color(0.35, 0.25, 0.17, 1)
+ground_horizon_color = Color(0.78, 0.82, 0.86, 1)
+sun_angle_max = 20.0
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.78, 0.8, 0.82, 1)
+fog_density = 0.004
+fog_sky_affect = 0.3
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 60, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.25
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+
+[node name="City" type="Node3D" parent="."]
+script = ExtResource("1_city")
+PlayerPath = NodePath("../Moto")
+
+[node name="Moto" parent="." instance=ExtResource("2_moto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0.35, 106.2)
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 3, 106.2)
+fov = 62.0
+far = 400.0
+script = ExtResource("3_cam")
+TargetPath = NodePath("../Moto")
+
+[node name="Engine" type="AudioStreamPlayer" parent="."]
+script = ExtResource("4_engine")
+MotoPath = NodePath("../Moto")
+
+[node name="Gps" type="Node3D" parent="."]
+script = ExtResource("5_gps")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")
+
+[node name="Game" type="Node" parent="."]
+script = ExtResource("7_game")
+MotoPath = NodePath("../Moto")
+HudPath = NodePath("../Hud")
+CityPath = NodePath("../City")
+SunPath = NodePath("../Sun")
+EnginePath = NodePath("../Engine")
