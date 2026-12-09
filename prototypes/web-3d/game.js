@@ -67,6 +67,25 @@ continue}
 const n=2;const q=s/n;for(let a=0;a<n;a++)for(let b=0;b<n;b++){if(R()<.15)continue;const w=q-4-R()*5,d=q-4-R()*5,h=3+R()*6,x=x0+a*q+q/2,z=z0+b*q+q/2;{const col=wallC[(R()*6)|0];const m=solid(x,z,w,d,h,col);m.material=FM(col);if(R()<.45){const sg=lab(signs[(R()*signs.length)|0],signC[(R()*6)|0],'#fff',.55);sg.position.set(x,Math.min(h,4)+.9,z+(z<j*C+C/2?-d/2-.3:d/2+.3));sc.add(sg)}}const rf=box(w+.8,.4,d+.8,roofC[(R()*3)|0]);rf.position.set(x,h+.2,z);sc.add(rf)}
 for(let t=0;t<2;t++){const tx=x0+R()*s,tz=z0+R()*s;const tr=new T.Mesh(new T.CylinderGeometry(.3,.4,6),M(0x7a5230));tr.position.set(tx,3,tz);sc.add(tr);const lf=new T.Mesh(new T.ConeGeometry(2.6,2,7),M(0x2d8a3e));lf.position.set(tx,6.4,tz);sc.add(lf)}}
 LM['Carrefour']={x:2*C,z:2*C};{const r=new T.Mesh(new T.CylinderGeometry(3.2,3.2,.5,16),M(0x3fa34d));r.position.set(2*C,.25,2*C);sc.add(r);walls.push({x0:2*C-2.6,x1:2*C+2.6,z0:2*C-2.6,z1:2*C+2.6});const l=lab('Carrefour','#2a1a10','#ffd23f',.8);l.position.set(2*C,11,2*C);sc.add(l)}
+// sidewalks (raised 18 cm) + speed bumps
+const SW=.18,swM=M(0xbdb6a8),kerbM=M(0xe8e4dc),lotM=M(0x7f9a45);
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=i*C+HR,z0=j*C+HR,s=C-2*HR,cx=x0+s/2,cz=z0+s/2;const sl=box(s,SW,s,0xbdb6a8);sl.material=swM;sl.position.set(cx,SW/2,cz);sc.add(sl);const lt=new T.Mesh(new T.PlaneGeometry(s-5,s-5),lotM);lt.rotation.x=-Math.PI/2;lt.position.set(cx,SW+.01,cz);sc.add(lt);
+for(const [w,d,x,z] of [[s,.25,cx,z0],[s,.25,cx,z0+s],[.25,s,x0,cz],[.25,s,x0+s,cz]]){const kb2=box(w,SW+.04,d,0);kb2.material=kerbM;kb2.position.set(x,(SW+.04)/2,z);sc.add(kb2)}}
+const bumps=[];{const sbM=M(0xf1c40f),sbM2=M(0x222222);for(let k=0;k<=N;k++)for(let m=0;m<N;m++){if(R()<.45)continue;const along=m*C+C/2+(R()-.5)*14,hor=R()<.5;const x=hor?along:k*C,z=hor?k*C:along;
+for(let st=0;st<6;st++){const seg=new T.Mesh(new T.CylinderGeometry(.75,.75,HR*2/6,10,1,false,0,Math.PI),st%2?sbM:sbM2);seg.scale.y=1;seg.rotation.z=Math.PI/2;if(!hor)seg.rotation.y=Math.PI/2;seg.scale.set(1,1,.16);
+const off=-HR+HR*2/6*(st+.5);seg.position.set(hor?x:x+off,0,hor?z+off:z);sc.add(seg)}bumps.push({x,z,hor})}}
+function inBlock(x,z){const lx=x%C,lz=z%C;return x>HR&&z>HR&&x<W-HR&&z<W-HR&&lx>HR&&lx<C-HR&&lz>HR&&lz<C-HR}
+function groundH(x,z){if(inBlock(x,z))return SW;let h=0;for(const b of bumps){const along=b.hor?x-b.x:z-b.z,lat=b.hor?z-b.z:x-b.x;if(Math.abs(lat)<HR&&Math.abs(along)<.75)h=Math.max(h,.12*Math.sqrt(1-(along/.75)**2))}return h}
+const SU={y:0,vy:0,p:0,vp:0,hf:0,hr:0,pas:0,vpas:0};
+function suspension(dt){const fx=P.x+Math.sin(P.h)*.72,fz=P.z+Math.cos(P.h)*.72,rx=P.x-Math.sin(P.h)*.68,rz=P.z-Math.cos(P.h)*.68;const hf=groundH(fx,fz),hr=groundH(rx,rz);
+for(const [nh,ph,lbl] of [[hf,SU.hf,'f'],[hr,SU.hr,'r']]){const dh=nh-ph;if(Math.abs(dh)>.07&&Math.abs(P.v)>.5){const sp=Math.abs(P.v),up=dh>0;
+SU.vy+=(up?1:-.6)*sp*.12;SU.vp+=(lbl==='f'?-1:1)*(up?1:-1)*sp*.18;SU.vpas+=sp*(up?.35:.25);shake=Math.max(shake,Math.min(.6,sp*.04));
+if(dh>.15&&lbl==='f'){if(sp>9){crash('💥 Tu as pris le trottoir trop vite !');return}P.v*=sp>5?.55:.8;if(sp>6)P.cond=Math.max(0,P.cond-3)}
+if(dh>.07&&dh<.15&&lbl==='f'&&sp>8){P.cond=Math.max(0,P.cond-2);say(bike,'Boum ! Le dos-d’âne…','#fff','#2a1a10',5)}
+if(S.ride&&lbl==='r'){const hit=sp>8?30:sp>4?12:3;S.ride.comfort-=hit;if(sp>4&&insCd<=0){insCd=2;say(pas,sp>8?['Aïe mon dos !','Tu veux me tuer ?','Doucement chauffeur !'][(R()*3)|0]:'Hé doucement…','#c0392b','#fff',5)}if(sp>8)S.complain=true}snd.thud(Math.min(1,sp/10))}}
+SU.hf=hf;SU.hr=hr;const ty=(hf+hr)/2,tp=Math.atan2(hf-hr,1.4);
+SU.vy+=(60*(ty-SU.y)-9*SU.vy)*dt;SU.y+=SU.vy*dt;SU.vp+=(80*(tp-SU.p)-10*SU.vp)*dt;SU.p+=SU.vp*dt;SU.vpas+=(-40*SU.pas-6*SU.vpas)*dt;SU.pas+=SU.vpas*dt;
+bike.position.y=SU.y;bodyG.rotation.x=-SU.p;pas.position.y=.22+Math.max(-.05,SU.pas*.08);pas.rotation.x=-SU.pas*.05}
 // ---------- people & vehicles
 const skins=[0x5a3825,0x6b4226,0x3e2717,0x7a4b2a],pants=[0x2c3e50,0x1b1b1b,0x5d4037,0x34495e],hairC=[0x111111,0x1b1b1b,0x2b1a10];
 function person(shirt,o={}){const g=new T.Group(),sk=skins[(R()*4)|0],pc=pants[(R()*4)|0],fem=o.fem??R()<.5;const L=[],A=[];const cap=(r,l,c)=>new T.Mesh(new T.CapsuleGeometry(r,l,4,10),M(c));
@@ -147,6 +166,7 @@ let shake=0;const snd=(()=>{let ac,o1,o2,g,f;function init(){if(ac)return;try{ac
 o1.connect(f);o2.connect(f);f.connect(g);g.connect(ac.destination);o1.start();o2.start()}catch(e){}}
 return{init,set(r,th){if(!ac)return;const fr=38+r*95+th*12;o1.frequency.setTargetAtTime(fr,ac.currentTime,.05);o2.frequency.setTargetAtTime(fr*.5,ac.currentTime,.05);g.gain.setTargetAtTime(paused||dlgOpen?0:.04+th*.05,ac.currentTime,.1)},
 beep(){if(!ac)return;const o=ac.createOscillator(),gg=ac.createGain();o.type='square';o.frequency.value=440;gg.gain.value=.08;o.connect(gg);gg.connect(ac.destination);o.start();o.frequency.setValueAtTime(370,ac.currentTime+.12);o.stop(ac.currentTime+.3)},
+thud(k){if(!ac)return;const o=ac.createOscillator(),gg=ac.createGain();o.type='sine';o.frequency.setValueAtTime(90,ac.currentTime);o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.2);gg.gain.setValueAtTime(.3*k,ac.currentTime);gg.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(gg);gg.connect(ac.destination);o.start();o.stop(ac.currentTime+.3)},
 crash(){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s2=ac.createBufferSource(),gg=ac.createGain();gg.gain.value=.25;s2.buffer=b;s2.connect(gg);gg.connect(ac.destination);s2.start()}}})();
 // ---------- input
 const IN={gas:0,brk:0,steer:0,kb:{}};const hold=(id,k)=>{const e=$(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();IN[k]=1;e.classList.add('on')});['pointerup','pointerleave','pointercancel'].forEach(t=>e.addEventListener(t,()=>{IN[k]=0;e.classList.remove('on')}))};hold('gas','gas');hold('brk','brk');
@@ -188,7 +208,7 @@ P.mh+=(P.h-P.mh)*Math.min(1,dt*(Math.abs(P.v)>12?5:10));
 const nx=P.x+Math.sin(P.mh)*P.v*dt,nz=P.z+Math.cos(P.mh)*P.v*dt;if(hitWall(nx,nz)){if(Math.abs(P.v)>6)crash('💥 Aïe ! Tu as tapé un mur');P.v*=-.15}else{P.x=nx;P.z=nz}
 bike.position.set(P.x,0,P.z);bike.rotation.set(0,P.h,0);bodyG.rotation.z=P.fall>0?Math.min(1.35,(2-P.fall)*5)*(P.lean>=0?1:-1):P.lean;fork.rotation.y=steer*1.2;
 P.spin+=P.v*dt/.48;wheels.forEach(w=>w.rotation.x=P.spin);bodyG.position.y=gas&&P.v<5?Math.sin(performance.now()/40)*.01:0;
-snd.set(Math.abs(P.v)/16,gas?1:0);
+snd.set(Math.abs(P.v)/16,gas?1:0);suspension(dt);
 for(const hz of hazards){if(hz.cd>0){hz.cd-=dt;continue}if(Math.hypot(hz.x-P.x,hz.z-P.z)<1.1&&Math.abs(P.v)>3){hz.cd=6;if(hz.k==='trou'){P.cond=Math.max(0,P.cond-(P.v>9?8:3));shake=.35;say(bike,P.v>9?'Aïe le nid-de-poule !':'Doucement…','#fff','#2a1a10',5);if(S.ride){S.ride.comfort-=P.v>9?25:8;if(P.v>9)S.complain=true}}
 else if(!P.flat&&R()<.6){P.flat=true;dialog('💥 Crevaison !',"Tu as roulé sur des clous. Un vulcanisateur au bord de la route propose de réparer.",[{t:'Réparer ici (500)',f:()=>{if(P.money<500)return toast("Pas assez d'argent !");P.money-=500;P.flat=false;toast('Pneu réparé')}},{t:'Continuer doucement',c:'n'}])}}}
 if(P.cond<25&&P.v>5&&R()<.004){P.v=0;toast('⚙️ Le moteur cale ! Va au Garage')}
