@@ -30,6 +30,14 @@ public partial class CameraRig : Camera3D
 
     public void AddTrauma(float t) => _trauma = Mathf.Min(1f, _trauma + t);
 
+    /// <summary>Place la caméra directement derrière la moto (après une téléportation).</summary>
+    public void SnapToTarget()
+    {
+        Vector3 fwd = _moto.GlobalBasis.Z; fwd.Y = 0; fwd = fwd.Normalized();
+        GlobalPosition = _moto.GlobalPosition - fwd * Distance + Vector3.Up * Height;
+        _trauma = 0f; _seat = 0f; _seatVel = 0f;
+    }
+
     public override void _Process(double delta)
     {
         float dt = (float)delta;
@@ -39,8 +47,15 @@ public partial class CameraRig : Camera3D
         GlobalPosition = GlobalPosition.Lerp(wanted, Mathf.Min(1f, dt * FollowSharpness));
 
         // rebond amorti (ressort) sur les chocs
-        _seatVel += (-120f * _seat - 12f * _seatVel) * dt;
-        _seat += _seatVel * dt;
+        // (sous-pas fixes : avec un grand dt — image lente, chargement — un Euler explicite
+        //  sur ce ressort raide diverge et envoyait la caméra à des km de hauteur)
+        for (float left = Mathf.Min(dt, 0.25f); left > 0f; left -= 1f / 120f)
+        {
+            float h = Mathf.Min(left, 1f / 120f);
+            _seatVel += (-120f * _seat - 12f * _seatVel) * h;
+            _seat += _seatVel * h;
+        }
+        _seat = Mathf.Clamp(_seat, -0.5f, 0.5f);
 
         LookAt(p + fwd * LookAhead + Vector3.Up * (1.1f + _seat * 0.5f), Vector3.Up);
         RotateObjectLocal(Vector3.Back, -_moto.Lean * 0.25f);

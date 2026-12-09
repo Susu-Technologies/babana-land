@@ -67,12 +67,13 @@ public partial class SeatedCharacter : Node3D
         // Bras
         if (Hands == HandPose.Handlebar)
         {
-            Rig.RotateDeg(Rig.LArm, z, -22f);
-            Rig.RotateDeg(Rig.RArm, z, 22f);
-            Rig.RotateDeg(Rig.LArm, x, -62f);
-            Rig.RotateDeg(Rig.RArm, x, -62f);
-            Rig.RotateDeg(Rig.LForeArm, x, -18f);
-            Rig.RotateDeg(Rig.RForeArm, x, -18f);
+            // mains sur les poignées (vérifié sur captures : -62° laissait les mains sur le réservoir)
+            Rig.RotateDeg(Rig.LArm, z, -26f);
+            Rig.RotateDeg(Rig.RArm, z, 26f);
+            Rig.RotateDeg(Rig.LArm, x, -74f);
+            Rig.RotateDeg(Rig.RArm, x, -74f);
+            Rig.RotateDeg(Rig.LForeArm, x, -8f);
+            Rig.RotateDeg(Rig.RForeArm, x, -8f);
         }
         else
         {

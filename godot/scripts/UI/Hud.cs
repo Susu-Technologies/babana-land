@@ -146,6 +146,7 @@ public partial class Hud : CanvasLayer
         if (showComfort) _comfort.Value = comfort;
     }
 
+    public void SetBigMap(bool visible) => _bigMapLayer.Visible = visible;
     public void SetObjective(string text) => _objective.Text = text;
     public void SetTarget(string text) => _target.Text = text;
 

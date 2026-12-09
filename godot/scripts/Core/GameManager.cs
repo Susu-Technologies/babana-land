@@ -98,6 +98,8 @@ public partial class GameManager : Node
         CallDeferred(MethodName.SpawnInitialClients);
         if (OS.GetCmdlineUserArgs().Contains("--autotest"))
             CallDeferred(Node.MethodName.AddChild, new AutoTest { Name = "AutoTest" });
+        else if (OS.GetCmdlineUserArgs().Contains("--screenshots"))
+            CallDeferred(Node.MethodName.AddChild, new ScreenshotDirector { Name = "ScreenshotDirector" });
         else
             Hud.ShowTitle(() => Hud.Toast("Objectif : " + _objectives[0].label));
     }
