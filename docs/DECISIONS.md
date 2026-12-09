@@ -1,0 +1,10 @@
+# Journal des décisions
+
+| Date | Décision | Par |
+|---|---|---|
+| 2026-12-09 | Concept retenu : Moto Yaoundé (parmi Songo Rogue, Moto Yaoundé, Tontine Tycoon) | Steve |
+| 2026-12-09 | Route à 2 voies, talismans achetables, passage sous les camions 16 roues | Steve |
+| 2026-12-09 | Pivot : jeu **3D**, carte visible, conduite libre (la moto n'avance pas seule), recherche de clients, objectifs enchaînés, pannes, marchandage interactif, réactions des PNJ | Steve |
+| 2026-12-09 | Premier quartier modélisé : Mvog-Mbi ; joysticks autorisés « mais soyons réels » | Steve |
+| 2026-12-09 | Démarche : prototype 3D navigateur (Three.js) pour valider, puis Godot 4 | Steve + Hark |
+| 2026-12-09 | Ce dépôt GitHub sert de mémoire du projet (specs + progression) | Steve |
