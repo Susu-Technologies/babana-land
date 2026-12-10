@@ -1,9 +1,9 @@
-; Moto Yaoundé — projet Godot 4.3+ (.NET / C#)
+; Banana Land — projet Godot 4.3+ (.NET / C#)
 config_version=5
 
 [application]
 
-config/name="Moto Yaoundé"
+config/name="Banana Land"
 config/description="La vie d'un benskin à Yaoundé (Mvog-Mbi)."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "C#", "Mobile")
@@ -19,7 +19,7 @@ window/handheld/orientation=4
 
 [dotnet]
 
-project/assembly_name="MotoYaounde"
+project/assembly_name="BananaLand"
 
 [input]
 

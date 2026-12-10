@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Text;
 using Godot;
-using MotoYaounde.Vehicle;
-using static MotoYaounde.Core.CityLayout;
+using BananaLand.Vehicle;
+using static BananaLand.Core.CityLayout;
 
-namespace MotoYaounde.Core;
+namespace BananaLand.Core;
 
 /// <summary>
 /// Banc d'essai sans écran : `godot --headless -- --autotest`.
@@ -56,7 +56,7 @@ public partial class AutoTest : Node
             _cases.Add(("Dos-d'âne 15 km/h", start, yaw, 15f));
             _cases.Add(("Dos-d'âne 40 km/h", start, yaw, 40f));
         }
-        Log("=== AutoTest Moto Yaoundé ===");
+        Log("=== AutoTest Banana Land ===");
         Teleport(new Vector3(78, 0.4f, 104 + LaneOffset), Mathf.Pi / 2);
         _settleY0 = _moto.GlobalPosition.Y;
     }

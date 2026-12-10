@@ -1,12 +1,14 @@
 using Godot;
 
-namespace MotoYaounde.Characters;
+namespace BananaLand.Characters;
 
 /// <summary>Client qui attend au bord de la route et fait signe de la main.</summary>
 public partial class ClientNpc : StaticBody3D
 {
     public string ClientName = "Client";
     public Node3D LookTarget;
+    internal int ModelIndex;
+    internal float AnimationPhase;
     private HumanoidRig _rig;
     private float _t;
 
@@ -15,33 +17,42 @@ public partial class ClientNpc : StaticBody3D
         AddToGroup("client");
         CollisionLayer = 1 << 3;
         CollisionMask = 0;
-        CallDeferred(MethodName.InitRig);
-    }
-
-    private void InitRig()
-    {
-        var model = GetNodeOrNull<Node3D>("Model");
-        if (model == null) return;
+        var model = CharacterModels.Instantiate(ModelIndex, street: true);
+        AddChild(model);
         _rig = new HumanoidRig(model);
-        if (!_rig.IsValid) return;
-        _rig.StopAnimation();
-        _rig.RelaxArms(40f);
-        _rig.SavePose();
+        _rig.Play(HumanoidRig.Talk, phase: AnimationPhase);
+        _rig.GroundShoes(ModelIndex);
+        _t = AnimationPhase * 5f;
     }
 
     public override void _Process(double delta)
     {
+        if (!CharacterModels.IsNearCamera(this)) return;
+        _rig.Skeleton.ResetBonePoses();
+        _rig.Anim.Advance(delta);
+        _rig.GroundShoes(ModelIndex);
+        if (!IsInstanceValid(LookTarget)) return;
+
+        Vector3 toMoto = LookTarget.GlobalPosition - GlobalPosition;
+        toMoto.Y = 0f;
+        if (toMoto.LengthSquared() > 1f)
+            Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, Mathf.Atan2(toMoto.X, toMoto.Z),
+                Mathf.Min(1f, (float)delta * 3f)), 0);
+        if (toMoto.LengthSquared() > 14f * 14f) return;
+
+        // Un salut bref entre deux passages de l'animation de conversation.
         _t += (float)delta;
-        if (LookTarget != null && IsInstanceValid(LookTarget))
-        {
-            Vector3 d = LookTarget.GlobalPosition - GlobalPosition;
-            if (d.LengthSquared() > 1f)
-                Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, Mathf.Atan2(d.X, d.Z), (float)delta * 3f), 0);
-        }
-        if (_rig == null || !_rig.IsValid) return;
-        // Bras droit levé qui fait signe
-        _rig.RestorePose();
-        _rig.RotateDeg(_rig.RArm, Vector3.Back, -150f);
-        _rig.Rotate(_rig.RForeArm, Vector3.Back, Mathf.Sin(_t * 7f) * 0.45f);
+        float waveTime = Mathf.PosMod(_t, 5f);
+        if (waveTime > 1.3f) return;
+        float weight = Mathf.Sin(Mathf.Pi * waveTime / 1.3f);
+        Basis axes = _rig.From(this).Basis.Orthonormalized();
+        var arm = _rig.Right;
+        float wave = Mathf.Sin(waveTime * 16f);
+        Transform3D hand = _rig.Pose(arm.Hand);
+        Vector3 raised = _rig.Pose(arm.Arm).Origin + axes * new Vector3(-0.235f + 0.044f * wave, 0.19f, 0.14f);
+        _rig.AnchorLimb(arm.Arm, arm.Elbow, arm.Hand, hand.Origin.Lerp(raised, weight), axes * new Vector3(-1, -1, 0.2f));
+        Basis palm = axes * new Basis(Vector3.Up, Mathf.Pi / 2f) * new Basis(Vector3.Back, -Mathf.Pi / 2f + 0.25f * wave)
+            * _rig.Rest(arm.Hand).Basis;
+        _rig.SetBasis(arm.Hand, hand.Basis.Orthonormalized().Slerp(palm.Orthonormalized(), weight));
     }
 }

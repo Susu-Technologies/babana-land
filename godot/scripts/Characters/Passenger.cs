@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using MotoYaounde.Vehicle;
+using BananaLand.Vehicle;
 
-namespace MotoYaounde.Characters;
+namespace BananaLand.Characters;
 
 /// <summary>
 /// Passager assis derrière le pilote. Mesure ce qu'il subit (secousses verticales,
@@ -68,6 +68,8 @@ public partial class Passenger : SeatedCharacter
         Complained = false;
         _cooldown = 1.5f;
         _speedingTime = 0f;
+        _joltWindow = 0f;
+        _sinceImpact = 10f;
         PeakJolt = 0f;
     }
 
@@ -103,7 +105,7 @@ public partial class Passenger : SeatedCharacter
         _cooldown = 1.6f;
         _joltWindow = 0f;
         ApplyComfortLoss(loss);
-        SpeechBubble.Say(this, text, loss >= 10f ? SpeechBubble.Angry : SpeechBubble.Neutral, 2.0f);
+        SpeechBubble.Say(this, text, loss >= 10f ? SpeechBubble.Angry : SpeechBubble.Neutral, height: ReactionBubbleHeight);
         Reaction?.Invoke(text, loss);
     }
 }

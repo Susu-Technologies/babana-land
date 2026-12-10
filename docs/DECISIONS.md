@@ -10,3 +10,4 @@
 | 2026-12-09 | Ce dépôt GitHub sert de mémoire du projet (specs + progression) | Steve |
 | 2026-12-09 | Conduite réaliste (physique moto, inclinaison) et collisions solides avec véhicules et piétons | Steve |
 | 2026-12-09 | Passage à Godot 4 C# avec modèles 3D CC0, suspension réelle (trottoirs, dos-d'âne), passager réel | Steve |
+| 2026-12-10 | Projet renommé « Banana Land » (namespace C# `BananaLand`, `BananaLand.csproj/.sln`, paquet Android `cm.bananaland.game`). Dossier et dépôt GitHub inchangés. | Steve |

@@ -1,4 +1,4 @@
-# Moto Yaoundé — projet Godot 4 (C# / .NET)
+# Banana Land — projet Godot 4 (C# / .NET)
 
 Base jouable du jeu : un benskin à Mvog-Mbi, avec une vraie physique de moto (suspension par roue, trottoirs, dos-d'âne, nids-de-poule, chutes), un vrai passager riggé assis derrière le pilote qui encaisse les secousses, et la logique du prototype web (clients, marchandage, essence, garage, crevaisons, objectifs, insultes, minicarte, flèche GPS).
 
@@ -19,13 +19,27 @@ Base jouable du jeu : un benskin à Mvog-Mbi, avec une vraie physique de moto (s
 3. Compiler le C# : bouton **Build** (marteau, en haut à droite) ou en ligne de commande :
    ```bash
    cd godot
-   dotnet build MotoYaounde.csproj
+   dotnet build BananaLand.csproj
    # ou, avec Godot :
    godot --headless --build-solutions --quit
    ```
 4. **F5** pour jouer (scène principale : `scenes/Main.tscn`).
 
-Visual Studio / Rider / VS Code : ouvrir `MotoYaounde.sln`. Dans Godot, Éditeur → Paramètres → Dotnet → Éditeur externe pour lier ton IDE.
+Visual Studio / Rider / VS Code : ouvrir `BananaLand.sln`. Dans Godot, Éditeur → Paramètres → Dotnet → Éditeur externe pour lier ton IDE.
+
+## Personnages et captures
+
+Les cinq modèles chibi CC0 sont dans `assets/models/characters/banana/`. Le générateur Blender dans `tools/characters/` limite les textures embarquées à 1024 px. À l’import, Godot les compresse en Basis Universal et `banana_import.gd` restaure le suffixe `_Loop` des clips détectés comme boucles. Après avoir régénéré les modèles, réimporter le projet et relancer la compilation.
+
+Depuis la racine du dépôt, avec l’exécutable Godot 4.3 .NET et un affichage disponible pour le rendu PNG :
+
+```sh
+godot --headless --path godot --import
+dotnet build godot/BananaLand.csproj
+godot --path godot -- --screenshots --shots-dir=<dossier-absolu>
+```
+
+Le mode capture couvre les poses assises sous trois angles, des manœuvres, la carte et des gros plans d’un groupe du marché, d’un piéton en marche et d’un client. Par défaut, les PNG sont écrits dans `user://screenshots`.
 
 ## Commandes
 
@@ -66,11 +80,11 @@ Mesures obtenues le 2026-12-09 (Godot 4.3, Linux arm64) :
 
 1. Installer JDK 17 + Android SDK, puis dans Godot : **Éditeur → Paramètres de l'éditeur → Export → Android** : renseigner `Java SDK Path` et `Android SDK Path`. Godot crée lui-même une clé de debug.
 2. **Éditeur → Gérer les modèles d'export → Télécharger** (version .NET, même numéro que l'éditeur).
-3. **Projet → Exporter…** : le préréglage **Android** est déjà fourni (`export_presets.cfg`, arm64-v8a, paquet `cm.motoyaounde.game`, plein écran). Cliquer **Exporter le projet** → `build/MotoYaounde.apk`.
+3. **Projet → Exporter…** : le préréglage **Android** est déjà fourni (`export_presets.cfg`, arm64-v8a, paquet `cm.bananaland.game`, plein écran). Cliquer **Exporter le projet** → `build/BananaLand.apk`.
 4. En ligne de commande :
    ```bash
-   godot --headless --path . --export-debug "Android" build/MotoYaounde.apk
-   adb install -r build/MotoYaounde.apk
+   godot --headless --path . --export-debug "Android" build/BananaLand.apk
+   adb install -r build/BananaLand.apk
    ```
 5. Pour le Play Store : créer une clé de release (`keytool -genkey -v -keystore moto.keystore -alias moto -keyalg RSA -validity 10000`), la renseigner dans le préréglage (Keystore → Release) et exporter en **AAB** (`gradle_build/use_gradle_build=true`, format AAB).
 
@@ -81,7 +95,7 @@ Rappel : en Godot 4.3, l'export Android d'un projet C# est encore marqué « exp
 ```
 godot/
 ├── project.godot            # rendu "mobile", 120 Hz physique, actions clavier, paysage
-├── MotoYaounde.csproj/.sln  # Godot.NET.Sdk 4.3, net8.0
+├── BananaLand.csproj/.sln  # Godot.NET.Sdk 4.3, net8.0
 ├── export_presets.cfg       # préréglage Android
 ├── scenes/
 │   ├── Main.tscn            # ville + moto + caméra + HUD + son + GameManager
@@ -102,13 +116,12 @@ godot/
 
 - **Suspension** (`MotoController`) : pour chaque roue, 9 rayons verticaux échantillonnent le sol sous le pneu ; le centre de roue suit un arc de cercle de rayon 0,32 m. Ressort 11 000 N/m + amortisseur 1 300 N·s/m par roue, butée en fin de course. La force est appliquée selon la normale de contact : sur une arête de trottoir elle pousse vers l'arrière (perte de vitesse naturelle). Une vitesse de compression > 1,2 m/s déclenche un « choc » : son, secousse caméra, impulsion de perte de vitesse, usure de la moto, et au-delà de 22 km/h risque de chute.
 - **Conduite** : propulsion roue arrière, freins avant/arrière limités par la charge de chaque roue (la fourche plonge au freinage), adhérence latérale par pneu, angle de braquage max 0,6 rad à l'arrêt qui diminue avec la vitesse (rayon ≈ 2 m à l'arrêt, ≈ 12 m à 60 km/h). Le corps physique reste droit ; l'inclinaison en virage est appliquée au visuel (`LeanPivot`), ce qui évite les chutes absurdes à basse vitesse.
-- **Passager** (`Passenger` hérite de `SeatedCharacter`) : pose assise construite sur le squelette du modèle, puis buste, tête et bassin animés par des ressorts amortis pilotés par l'accélération mesurée à la selle (il part en avant au freinage, sursaute sur les bosses, la tête suit avec retard). Il réagit aux chocs de roue (ressentis plus fort sur la roue arrière, sous lui), aux freinages > 6,5 m/s², aux virages serrés et aux excès de vitesse. Le confort réduit le prix payé : 60 % du prix à confort 0 (il descend sans payer), 100 % + pourboire si le trajet est doux.
-- **Ville** (`CityBuilder`) : quadrillage 5 × 5 blocs (comme le prototype), chaussée de 9 m, trottoirs surélevés de 15 cm avec bordures, 10 dos-d'âne de 12 cm, 22 nids-de-poule de 10 cm (vrais trous dans la collision), planches à clous, bâtiments Kenney avec collisions et enseignes, lieux (Marché Mvog-Mbi, Station, Garage de Tonton, Gare routière, Église, Carrefour), 10 piétons animés et 9 voitures (dont 6 taxis jaunes) qui roulent à droite et s'arrêtent devant toi.
+- **Personnages assis** (`SeatedCharacter`, `Passenger`). Le pilote joue `Driving_Loop` et garde les mains sur les poignées quand la fourche braque. Le passager joue `Sitting_Idle_Loop` avec le modèle du client monté à bord. Les deux clips sont adaptés à la selle et aux repose-pieds. Les ressorts du buste, de la tête et du bassin réagissent à l’accélération mesurée à la selle. Le passager réagit aux chocs, aux freinages, aux virages serrés et aux excès de vitesse. Son confort influe sur le prix payé et le pourboire.
+- **Ville** (`CityBuilder`) : quadrillage 5 × 5 blocs (comme le prototype), chaussée de 9 m, trottoirs surélevés de 15 cm avec bordures, 10 dos-d'âne de 12 cm, 22 nids-de-poule de 10 cm (vrais trous dans la collision), planches à clous, bâtiments Kenney avec collisions et enseignes, lieux (Marché Mvog-Mbi, Station, Garage de Tonton, Gare routière, Église, Carrefour), 10 piétons en marche, deux groupes de trois sur les trottoirs et 9 voitures (dont 6 taxis jaunes) qui roulent à droite et s'arrêtent devant toi.
+- **Rendu des personnages**. Chaque scène importée est chargée une fois et partagée entre ses instances. En rue, les clips avancent à moins de 35 m de la caméra et les maillages sont masqués au-delà d’environ 55 m.
 
 ## Limites connues / à faire
 
-- **Personnages lourds** : les modèles Grab3D font ~167 000 sommets chacun (13 Mo). Godot génère des LOD à l'import et les piétons disparaissent au-delà de 90 m, mais pour un téléphone d'entrée de gamme il faudra les décimer (Blender → Décimer à ~15 000 triangles) ou passer à des personnages plus légers. Seuls 2 modèles (homme, femme) : prévoir plus de variété (et des tenues locales : pagnes, foulards).
-- **Pose assise procédurale** : angles réglables dans l'inspecteur (`ThighPitchDeg`, `KneeDeg`, `TorsoLeanDeg`…) ; les mains ne sont pas en IK sur le guidon, à affiner visuellement dans l'éditeur.
 - **Bâtiments** : style Kenney (stylisé, américain). Pour le réalisme visé, remplacer progressivement par des façades modélisées d'après Mvog-Mbi.
-- **Pas d'IK des pieds** pour les piétons sur le trottoir, pas de foule dense, pas de pluie ni de police pour l'instant.
+- Pas de foule dense, de pluie ni de police pour l'instant.
 - Non testé sur un vrai téléphone : l'export APK n'a pas été lancé (pas de SDK Android ni de modèles d'export dans l'environnement de build).

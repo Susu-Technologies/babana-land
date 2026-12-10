@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Godot;
-using MotoYaounde.Characters;
-using MotoYaounde.Core;
+using BananaLand.Characters;
+using BananaLand.Core;
 
-namespace MotoYaounde.World;
+namespace BananaLand.World;
 
 /// <summary>
 /// Taxi jaune (ou autre voiture) qui tourne autour d'un bloc sur la voie de droite.

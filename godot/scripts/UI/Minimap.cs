@@ -1,8 +1,8 @@
 using Godot;
-using MotoYaounde.Core;
-using static MotoYaounde.Core.CityLayout;
+using BananaLand.Core;
+using static BananaLand.Core.CityLayout;
 
-namespace MotoYaounde.UI;
+namespace BananaLand.UI;
 
 /// <summary>
 /// Minicarte ronde qui tourne avec la moto (comme le prototype) ; en mode "Big", carte entière fixe.

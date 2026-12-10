@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using MotoYaounde.Core;
+using BananaLand.Core;
 
-namespace MotoYaounde.UI;
+namespace BananaLand.UI;
 
 /// <summary>
 /// Interface construite en code : stats, objectif, minicarte + grande carte, cible GPS,
@@ -209,7 +209,7 @@ public partial class Hud : CanvasLayer
         box.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         box.AddThemeConstantOverride("separation", 14);
         _title.AddChild(box);
-        var h1 = MakeLabel(box, 56, Gold); h1.Text = "MOTO YAOUNDÉ"; h1.HorizontalAlignment = HorizontalAlignment.Center;
+        var h1 = MakeLabel(box, 56, Gold); h1.Text = "BANANA LAND"; h1.HorizontalAlignment = HorizontalAlignment.Center;
         var h2 = MakeLabel(box, 20, Colors.White); h2.Text = "Mvog-Mbi — la vie d'un benskin"; h2.HorizontalAlignment = HorizontalAlignment.Center;
         var help = MakeLabel(box, 16, Colors.White);
         help.HorizontalAlignment = HorizontalAlignment.Center;
@@ -233,7 +233,7 @@ public partial class Hud : CanvasLayer
     private void ShowPause()
     {
         if (DialogOpen) return;
-        ShowDialog("Pause", "Moto Yaoundé — Mvog-Mbi", new[]
+        ShowDialog("Pause", "Banana Land — Mvog-Mbi", new[]
         {
             new DialogButton("Reprendre"),
             new DialogButton("Recommencer", ButtonStyle.No, () => GetTree().ReloadCurrentScene()),

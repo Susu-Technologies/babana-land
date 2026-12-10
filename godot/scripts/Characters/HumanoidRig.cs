@@ -1,157 +1,150 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 
-namespace MotoYaounde.Characters;
+namespace BananaLand.Characters;
 
-/// <summary>
-/// Accès simplifié au squelette d'un personnage riggé (noms de type Mixamo / Grab3D / Rigify).
-/// Les rotations sont données dans le repère du nœud racine du personnage
-/// (+X = gauche du personnage, +Y = haut, +Z = devant), puis converties en pose locale d'os.
-/// </summary>
-public sealed class HumanoidRig
+/// <summary>Accès au squelette Unreal des cinq personnages Banana Land.</summary>
+internal sealed class HumanoidRig
 {
-    public readonly Skeleton3D Skeleton;
-    public readonly Node3D Root;
-    public readonly AnimationPlayer Anim;
-    public int Hips = -1, SpineLow = -1, SpineMid = -1, Chest = -1, Neck = -1, Head = -1;
-    public int LUpLeg = -1, RUpLeg = -1, LLeg = -1, RLeg = -1, LFoot = -1, RFoot = -1;
-    public int LArm = -1, RArm = -1, LForeArm = -1, RForeArm = -1;
+    internal const string Idle = "Idle_Loop";
+    internal const string Walk = "Walk_Loop";
+    internal const string Talk = "Idle_Talking_Loop";
+    internal const string Dance = "Dance_Loop";
+    internal const string Drive = "Driving_Loop";
+    internal const string Sit = "Sitting_Idle_Loop";
 
-    private readonly Basis _skelFromRoot;
-    private readonly float _unitScale;
-    private Quaternion[] _savedRot;
-    private Vector3 _savedHipsPos;
+    internal readonly record struct Side(int Thigh, int Shin, int Foot, int Ball,
+        int Clavicle, int Arm, int Elbow, int Hand, int MiddleFinger);
 
-    public bool IsValid => Skeleton != null && Hips >= 0;
+    internal Skeleton3D Skeleton { get; }
+    internal AnimationPlayer Anim { get; }
+    internal int Hips { get; }
+    internal int SpineLow { get; }
+    internal int SpineMid { get; }
+    internal int Chest { get; }
+    internal int Neck { get; }
+    internal int Head { get; }
+    internal Side Left { get; }
+    internal Side Right { get; }
+    private readonly Node3D _model;
 
-    public HumanoidRig(Node3D root)
+    internal HumanoidRig(Node3D model)
     {
-        Root = root;
-        Skeleton = FindFirst<Skeleton3D>(root);
-        Anim = FindFirst<AnimationPlayer>(root);
-        if (Skeleton == null) return;
-
-        Hips = Find("Hips", "pelvis", "hip");
-        Neck = Find("neck");
-        Head = Find("Head");
-        LUpLeg = Find("LeftUpLeg", "UpperLeg.L", "thigh.L", "LeftThigh", "leg-left");
-        RUpLeg = Find("RightUpLeg", "UpperLeg.R", "thigh.R", "RightThigh", "leg-right");
-        LLeg = Find("LeftLeg", "LowerLeg.L", "shin.L", "LeftShin");
-        RLeg = Find("RightLeg", "LowerLeg.R", "shin.R", "RightShin");
-        LFoot = Find("LeftFoot", "Foot.L", "foot.L");
-        RFoot = Find("RightFoot", "Foot.R", "foot.R");
-        LArm = Find("LeftArm", "UpperArm.L", "upper_arm.L", "arm-left");
-        RArm = Find("RightArm", "UpperArm.R", "upper_arm.R", "arm-right");
-        LForeArm = Find("LeftForeArm", "LowerArm.L", "forearm.L");
-        RForeArm = Find("RightForeArm", "LowerArm.R", "forearm.R");
-
-        // Colonne : os contenant "spine", du plus proche du bassin au plus haut.
-        var spines = Enumerable.Range(0, Skeleton.GetBoneCount())
-            .Where(i => Skeleton.GetBoneName(i).ToLowerInvariant().Contains("spine") || Skeleton.GetBoneName(i).ToLowerInvariant() == "torso")
-            .OrderBy(Depth).ToList();
-        if (spines.Count > 0) SpineLow = spines[0];
-        if (spines.Count > 1) SpineMid = spines[1];
-        if (spines.Count > 2) Chest = spines[2];
-
-        Transform3D rel = root.GlobalTransform.AffineInverse() * Skeleton.GlobalTransform;
-        _unitScale = rel.Basis.Scale.X;
-        _skelFromRoot = rel.Basis.Orthonormalized().Inverse();
+        _model = model;
+        Skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", owned: false)[0];
+        Anim = (AnimationPlayer)model.FindChildren("*", "AnimationPlayer", owned: false)[0];
+        Anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        Hips = Bone("pelvis");
+        SpineLow = Bone("spine_01");
+        SpineMid = Bone("spine_02");
+        Chest = Bone("spine_03");
+        Neck = Bone("neck_01");
+        Head = Bone("Head");
+        Left = FindSide("l");
+        Right = FindSide("r");
     }
 
-    private int Depth(int bone)
-    {
-        int d = 0;
-        for (int p = Skeleton.GetBoneParent(bone); p >= 0; p = Skeleton.GetBoneParent(p)) d++;
-        return d;
-    }
+    private int Bone(string name) => Skeleton.FindBone(name);
 
-    /// <summary>Trouve un os : nom exact, puis nom se terminant par le candidat (préfixes "mixamorig:").</summary>
-    public int Find(params string[] candidates)
-    {
-        int n = Skeleton.GetBoneCount();
-        foreach (var c in candidates)
-            for (int i = 0; i < n; i++)
-                if (string.Equals(Skeleton.GetBoneName(i), c, StringComparison.OrdinalIgnoreCase)) return i;
-        foreach (var c in candidates)
-            for (int i = 0; i < n; i++)
-                if (Skeleton.GetBoneName(i).EndsWith(c, StringComparison.OrdinalIgnoreCase)) return i;
-        return -1;
-    }
+    private Side FindSide(string suffix) => new(
+        Bone("thigh_" + suffix), Bone("calf_" + suffix), Bone("foot_" + suffix), Bone("ball_" + suffix),
+        Bone("clavicle_" + suffix), Bone("upperarm_" + suffix), Bone("lowerarm_" + suffix),
+        Bone("hand_" + suffix), Bone("middle_01_" + suffix));
 
-    public static T FindFirst<T>(Node n) where T : Node
+    internal void Play(string clip, float speed = 1f, float? phase = null)
     {
-        if (n is T t) return t;
-        foreach (Node c in n.GetChildren())
+        Anim.Play(clip, customBlend: phase.HasValue ? 0 : 0.15f, customSpeed: speed);
+        if (phase.HasValue)
         {
-            var r = FindFirst<T>(c);
-            if (r != null) return r;
+            Anim.Advance(0);
+            Anim.Seek(Anim.CurrentAnimationLength * phase.Value, true);
         }
-        return null;
     }
 
-    /// <summary>Tourne un os autour d'un axe exprimé dans le repère du personnage (rotation appliquée en espace global du squelette).</summary>
-    public void Rotate(int bone, Vector3 axisRoot, float angleRad)
+    internal Transform3D From(Node3D frame) => Skeleton.GlobalTransform.AffineInverse() * frame.GlobalTransform;
+    internal Transform3D Pose(int bone) => Skeleton.GetBoneGlobalPose(bone);
+    internal Transform3D Rest(int bone) => Skeleton.GetBoneGlobalRest(bone);
+
+    internal void GroundShoes(int modelIndex)
     {
-        if (bone < 0 || Mathf.IsZeroApprox(angleRad)) return;
-        Vector3 axis = (_skelFromRoot * axisRoot).Normalized();
+        float Lowest(int foot, string side)
+        {
+            var points = CharacterModels.SolePoints(modelIndex, _model, side);
+            Transform3D shoe = Pose(foot) * Rest(foot).AffineInverse();
+            float lowest = float.PositiveInfinity;
+            foreach (Vector3 point in points)
+                lowest = Mathf.Min(lowest, (shoe * point).Y);
+            return lowest;
+        }
+
+        // Les chaussures sont pondérées sur le pied. Les semelles donnent l'appui,
+        // y compris quand un pas bascule sur la pointe.
+        float floor = Mathf.Min(Lowest(Left.Foot, "l"), Lowest(Right.Foot, "r"));
+        _model.Position = new Vector3(0, -floor, 0);
+    }
+
+    internal void Rotate(int bone, Vector3 axis, float angle)
+    {
+        if (Mathf.IsZeroApprox(angle)) return;
+        SetBasis(bone, new Basis(axis, angle) * Pose(bone).Basis);
+    }
+
+    internal void Move(int bone, Vector3 position)
+    {
+        Transform3D parent = Pose(Skeleton.GetBoneParent(bone));
+        Skeleton.SetBonePosePosition(bone, parent.AffineInverse() * position);
+    }
+
+    internal void ReachWithShoulder(Side limb, Vector3 wrist)
+    {
+        Vector3 shoulder = Pose(limb.Arm).Origin;
+        Vector3 elbow = Pose(limb.Elbow).Origin;
+        float armReach = shoulder.DistanceTo(elbow) + elbow.DistanceTo(Pose(limb.Hand).Origin) - 0.004f;
+        if (shoulder.DistanceTo(wrist) <= armReach) return;
+
+        Vector3 clavicle = Pose(limb.Clavicle).Origin;
+        Vector3 toShoulder = shoulder - clavicle;
+        Vector3 toWrist = wrist - clavicle;
+        float a = toShoulder.Length(), b = toWrist.Length();
+        float limit = Mathf.Acos(Mathf.Clamp((a * a + b * b - armReach * armReach) / (2f * a * b), -1f, 1f));
+        float angle = toShoulder.AngleTo(toWrist);
+        Vector3 axis = toShoulder.Cross(toWrist).Normalized();
+        if (axis.LengthSquared() > 0.5f)
+            Rotate(limb.Clavicle, axis, Mathf.Clamp(angle - limit, 0f, 0.72f));
+    }
+
+    // La cible et le plan de flexion sont exprimés dans le repère du squelette.
+    internal void AnchorLimb(int upper, int lower, int end, Vector3 target, Vector3 bend)
+    {
+        Vector3 origin = Pose(upper).Origin;
+        Vector3 delta = target - origin;
+        float reach = delta.Length();
+        if (reach < 0.0001f) return;
+
+        float a = (Pose(lower).Origin - origin).Length();
+        float b = (Pose(end).Origin - Pose(lower).Origin).Length();
+        Vector3 direction = delta / reach;
+        Vector3 bendAxis = bend.Slide(direction);
+        if (bendAxis.LengthSquared() < 0.0001f)
+            bendAxis = direction.Cross(Mathf.Abs(direction.Y) < 0.9f ? Vector3.Up : Vector3.Right);
+        float distance = Mathf.Clamp(reach, Mathf.Abs(a - b) + 0.001f, a + b - 0.001f);
+        float along = (a * a + distance * distance - b * b) / (2f * distance);
+        Vector3 joint = origin + direction * along + bendAxis.Normalized() * Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));
+        AimBone(upper, lower, joint);
+        AimBone(lower, end, origin + direction * distance);
+    }
+
+    private void AimBone(int bone, int child, Vector3 target)
+    {
+        Transform3D current = Pose(bone);
+        Vector3 forward = (Pose(child).Origin - current.Origin).Normalized();
+        Vector3 desired = (target - current.Origin).Normalized();
+        SetBasis(bone, new Basis(new Quaternion(forward, desired)) * current.Basis);
+    }
+
+    internal void SetBasis(int bone, Basis basis)
+    {
         int parent = Skeleton.GetBoneParent(bone);
-        Basis parentG = parent >= 0 ? Skeleton.GetBoneGlobalPose(parent).Basis.Orthonormalized() : Basis.Identity;
-        Basis curG = Skeleton.GetBoneGlobalPose(bone).Basis.Orthonormalized();
-        Basis newG = new Basis(axis, angleRad) * curG;
-        Basis local = parentG.Inverse() * newG;
-        Skeleton.SetBonePoseRotation(bone, local.GetRotationQuaternion());
-    }
-
-    public void RotateDeg(int bone, Vector3 axisRoot, float deg) => Rotate(bone, axisRoot, Mathf.DegToRad(deg));
-
-    /// <summary>Déplace le bassin (mètres, repère du personnage) par rapport à la pose mémorisée.</summary>
-    public void OffsetHips(Vector3 offsetMeters)
-    {
-        if (Hips < 0) return;
-        Skeleton.SetBonePosePosition(Hips, _savedHipsPos + _skelFromRoot * offsetMeters / Mathf.Max(_unitScale, 1e-5f));
-    }
-
-    public void SavePose()
-    {
-        int n = Skeleton.GetBoneCount();
-        _savedRot = new Quaternion[n];
-        for (int i = 0; i < n; i++) _savedRot[i] = Skeleton.GetBonePoseRotation(i);
-        _savedHipsPos = Hips >= 0 ? Skeleton.GetBonePosePosition(Hips) : Vector3.Zero;
-    }
-
-    public void RestorePose()
-    {
-        if (_savedRot == null) return;
-        for (int i = 0; i < _savedRot.Length; i++) Skeleton.SetBonePoseRotation(i, _savedRot[i]);
-        if (Hips >= 0) Skeleton.SetBonePosePosition(Hips, _savedHipsPos);
-    }
-
-    public void StopAnimation()
-    {
-        if (Anim == null) return;
-        Anim.Stop();
-        Skeleton.ResetBonePoses();
-    }
-
-    /// <summary>Joue une animation en boucle dont le nom contient <paramref name="key"/> ("walk", "run"...).</summary>
-    public bool PlayLoop(string key, float speed = 1f)
-    {
-        if (Anim == null) return false;
-        string name = Anim.GetAnimationList().FirstOrDefault(a => a.ToLowerInvariant().Contains(key));
-        if (name == null) return false;
-        var a = Anim.GetAnimation(name);
-        a.LoopMode = Animation.LoopModeEnum.Linear;
-        Anim.Play(name, customSpeed: speed);
-        Anim.Seek(Core.Rng.Range(0f, (float)a.Length), true);
-        return true;
-    }
-
-    /// <summary>Bras le long du corps (les modèles sont livrés en A-pose).</summary>
-    public void RelaxArms(float deg = 35f)
-    {
-        RotateDeg(LArm, Vector3.Back, -deg);
-        RotateDeg(RArm, Vector3.Back, deg);
+        Basis parentBasis = parent < 0 ? Basis.Identity : Pose(parent).Basis.Orthonormalized();
+        Skeleton.SetBonePoseRotation(bone, (parentBasis.Inverse() * basis.Orthonormalized()).GetRotationQuaternion());
     }
 }

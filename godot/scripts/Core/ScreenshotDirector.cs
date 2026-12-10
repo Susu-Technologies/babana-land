@@ -2,12 +2,12 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using MotoYaounde.Characters;
-using MotoYaounde.Vehicle;
-using MotoYaounde.World;
-using static MotoYaounde.Core.CityLayout;
+using BananaLand.Characters;
+using BananaLand.Vehicle;
+using BananaLand.World;
+using static BananaLand.Core.CityLayout;
 
-namespace MotoYaounde.Core;
+namespace BananaLand.Core;
 
 /// <summary>
 /// Mode captures d'écran : `godot --path . -- --screenshots [--shots-dir=/chemin]`.
@@ -20,7 +20,7 @@ public partial class ScreenshotDirector : Node
     private MotoController _moto;
     private GameManager _gm;
     private CameraRig _rig;
-    private string _dir = "/workspace/work/godot-shots";
+    private string _dir = "user://screenshots";
     private float _throttleTargetKmh = -1f;   // régulateur de vitesse (-1 = off)
     private float _steer;
 
@@ -32,7 +32,14 @@ public partial class ScreenshotDirector : Node
         _rig = GetViewport().GetCamera3D() as CameraRig;
         foreach (var a in OS.GetCmdlineUserArgs())
             if (a.StartsWith("--shots-dir=")) _dir = a.Substring("--shots-dir=".Length);
-        DirAccess.MakeDirRecursiveAbsolute(_dir);
+        _dir = ProjectSettings.GlobalizePath(_dir);
+        Error directoryError = DirAccess.MakeDirRecursiveAbsolute(_dir);
+        if (directoryError != Error.Ok)
+        {
+            GD.PushError($"[screenshots] {_dir} ({directoryError})");
+            GetTree().Quit(1);
+            return;
+        }
         // Rendu logiciel lent : laisser la physique rattraper le temps réel entre deux images.
         Engine.MaxPhysicsStepsPerFrame = 64;
         _ = Run();
@@ -68,6 +75,7 @@ public partial class ScreenshotDirector : Node
         GetTree().Paused = wasPaused;
         string path = $"{_dir}/{name}.png";
         var err = img.SavePng(path);
+        if (err != Error.Ok) throw new InvalidOperationException($"Écriture de {path} impossible ({err})");
         GD.Print($"[screenshots] fps={Engine.GetFramesPerSecond()} t={Time.GetTicksMsec()/1000f:0.0}s");
         GD.Print($"[screenshots] {path} ({img.GetWidth()}x{img.GetHeight()}) {err} | vitesse={_moto.SpeedKmh:0.0} km/h lean={Mathf.RadToDeg(_moto.Lean):0.0}° pos={_moto.GlobalPosition} rotMoto={_moto.GlobalRotationDegrees} cam={GetViewport().GetCamera3D()?.Name} camPos={GetViewport().GetCamera3D()?.GlobalPosition} camRot={GetViewport().GetCamera3D()?.GlobalRotationDegrees}");
     }
@@ -93,11 +101,16 @@ public partial class ScreenshotDirector : Node
 
     private Camera3D TempCamera(Vector3 localOffset, Vector3 localLookAt, float fov = 40f)
     {
+        Transform3D xf = _moto.GlobalTransform;
+        return WorldCamera(xf * localOffset, xf * localLookAt, fov);
+    }
+
+    private Camera3D WorldCamera(Vector3 position, Vector3 lookAt, float fov)
+    {
         var cam = new Camera3D { Fov = fov, Far = 400f };
         GetTree().CurrentScene.AddChild(cam);
-        Transform3D xf = _moto.GlobalTransform;
-        cam.GlobalPosition = xf * localOffset;
-        cam.LookAt(xf * localLookAt, Vector3.Up);
+        cam.GlobalPosition = position;
+        cam.LookAt(lookAt, Vector3.Up);
         cam.Current = true;
         return cam;
     }
@@ -105,7 +118,7 @@ public partial class ScreenshotDirector : Node
     private void StartRide()
     {
         _gm.Ride = new GameManager.RideInfo { Destination = "Marché Mvog-Mbi", Price = 300, FirstOffer = 250 };
-        _moto.SetPassenger(true);
+        _moto.SetPassenger(true, modelIndex: 2);
         _moto.PassengerNode?.BeginRide();
         _moto.Fuel = 80f;
     }
@@ -139,22 +152,25 @@ public partial class ScreenshotDirector : Node
             _steer = 0f; _throttleTargetKmh = -1f;
 
             // 3) Gros plan latéral, moto arrêtée sur une rue calme
+            _gm.Hour = 10f;
             Teleport(start, Mathf.Pi / 2, 0f);
             await Physics(1.5f);
+            _gm.Hud.Visible = false;
             // côté gauche du pilote (+X local), à hauteur de selle
-            var cam = TempCamera(new Vector3(4.3f, 1.0f, -0.15f), new Vector3(0, 0.85f, -0.15f), 40f);
+            var cam = TempCamera(new Vector3(4.15f, 1.0f, -0.15f), new Vector3(0, 0.85f, -0.15f), 33f);
             await Physics(0.2f);
             await Shot("03_gros_plan_lateral");
             // angle 3/4 avant (contrôle des mains et des jambes)
             cam.QueueFree();
-            cam = TempCamera(new Vector3(2.0f, 1.45f, 2.3f), new Vector3(0, 0.9f, -0.3f), 40f);
+            cam = TempCamera(new Vector3(-2.25f, 1.4f, 2.9f), new Vector3(0, 0.82f, -0.22f), 36f);
             await Physics(0.1f);
             await Shot("03b_trois_quarts_avant");
             cam.QueueFree();
-            cam = TempCamera(new Vector3(-1.6f, 1.6f, -2.8f), new Vector3(0, 1.0f, -0.4f), 40f);
+            cam = TempCamera(new Vector3(-2.3f, 1.47f, -3.45f), new Vector3(0, 0.91f, -0.4f), 36f);
             await Physics(0.1f);
             await Shot("03c_trois_quarts_arriere");
             cam.QueueFree();
+            _gm.Hud.Visible = true;
 
             // 4) Montée sur trottoir (bordure est de la route x = C), 14 km/h
             bool impacted = false;
@@ -229,10 +245,54 @@ public partial class ScreenshotDirector : Node
             await Physics(0.1f);
             await Shot("07_carte");
             _gm.Hud.SetBigMap(false);
+
+            // Personnages vus de près en lumière de rue, sans le HUD.
+            _gm.Hud.Visible = false;
+            var gps = GetTree().CurrentScene.GetNodeOrNull<GpsArrow>("Gps");
+            gps?.SetProcess(false);
+            gps?.Hide();
+            var group = peds.Where(p => p.SidewalkGroup == 0).ToArray();
+            if (group.Length > 0)
+            {
+                Vector3 center = group.Aggregate(Vector3.Zero, (sum, p) => sum + p.GlobalPosition) / group.Length;
+                cam = WorldCamera(center + new Vector3(-0.92f, 1.16f, 3.9f), center + Vector3.Up * 0.77f, 32f);
+                await Physics(0.3f);
+                await Shot("08_gros_plan_groupe_pietons");
+                cam.QueueFree();
+            }
+
+            var walker = peds.FirstOrDefault(p => p.SidewalkGroup < 0 && p.Velocity.LengthSquared() > 0.8f);
+            if (walker != null)
+            {
+                Vector3 focus = walker.GlobalPosition + walker.GlobalBasis.Z * 0.18f;
+                cam = WorldCamera(focus + walker.GlobalBasis * new Vector3(1.5f, 1.1f, 2.7f),
+                    focus + Vector3.Up * 0.78f, 35f);
+                await Physics(0.14f);
+                await Shot("09_pieton_en_marche");
+                cam.QueueFree();
+            }
+
+            var client = _gm.Clients.FirstOrDefault();
+            if (client != null)
+            {
+                Vector3 focus = client.GlobalPosition;
+                Vector3 toRoad = new(Snap(focus.X) - focus.X, 0, Snap(focus.Z) - focus.Z);
+                if (Mathf.Abs(toRoad.X) < Mathf.Abs(toRoad.Z)) toRoad.Z = 0;
+                else toRoad.X = 0;
+                toRoad = toRoad.Normalized();
+                Vector3 cameraPosition = focus + toRoad * 3.7f + Vector3.Up * 1.36f;
+                Teleport(focus + toRoad * 7f + Vector3.Up * 0.2f, 0f, 0f);
+                cam = WorldCamera(cameraPosition, focus + Vector3.Up * 0.96f, 37f);
+                await Physics(0.85f);
+                await Shot("10_client_sur_le_trottoir");
+                cam.QueueFree();
+            }
         }
         catch (Exception e)
         {
             GD.PushError("[screenshots] " + e);
+            GetTree().Quit(1);
+            return;
         }
         GD.Print("[screenshots] terminé");
         GetTree().Quit();

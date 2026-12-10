@@ -1,9 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/Vehicle/MotoController.cs" id="1_moto"]
 [ext_resource type="PackedScene" path="res://assets/models/vehicles/motorcycle.glb" id="2_bike"]
-[ext_resource type="PackedScene" path="res://assets/models/characters/man_tshirt.glb" id="3_rider"]
-[ext_resource type="PackedScene" path="res://assets/models/characters/woman_business.glb" id="4_pass"]
 [ext_resource type="Script" path="res://scripts/Characters/SeatedCharacter.cs" id="5_seated"]
 [ext_resource type="Script" path="res://scripts/Characters/Passenger.cs" id="6_pass"]
 
@@ -22,24 +20,20 @@ shape = SubResource("BoxShape3D_body")
 [node name="Model" parent="LeanPivot" instance=ExtResource("2_bike")]
 
 [node name="Rider" type="Node3D" parent="LeanPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, -0.285)
 script = ExtResource("5_seated")
-ThighPitchDeg = -65.0
-KneeDeg = 105.0
-TorsoLeanDeg = 18.0
+TorsoLeanDeg = 52.0
+ModelIndex = 1
+PegContact = Vector3(0.244, -0.578, 0.008)
 Gain = 0.5
 
-[node name="Model" parent="LeanPivot/Rider" instance=ExtResource("3_rider")]
-
 [node name="Passenger" type="Node3D" parent="LeanPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -0.84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.015, -0.765)
 script = ExtResource("6_pass")
 Hands = 1
-ThighPitchDeg = -72.0
-KneeDeg = 100.0
-TorsoLeanDeg = 6.0
-
-[node name="Model" parent="LeanPivot/Passenger" instance=ExtResource("4_pass")]
+ModelIndex = 2
+TorsoLeanDeg = 3.0
+PegContact = Vector3(0.222, -0.65, 0.056)
 
 [node name="ImpactSound" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.3)

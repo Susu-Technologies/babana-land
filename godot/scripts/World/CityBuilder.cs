@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using MotoYaounde.Characters;
-using MotoYaounde.Core;
-using static MotoYaounde.Core.CityLayout;
+using BananaLand.Characters;
+using BananaLand.Core;
+using static BananaLand.Core.CityLayout;
 
-namespace MotoYaounde.World;
+namespace BananaLand.World;
 
 /// <summary>
 /// Génère la ville test "Mvog-Mbi" au lancement :
@@ -38,9 +38,10 @@ public partial class CityBuilder : Node3D
     public readonly List<Vector3> SpeedBumps = new();
 
     private Random _rng;
+    private Random _characterRng;
     private Node3D _player;
     private StandardMaterial3D _asphalt, _laterite, _concrete, _curb, _bump, _line, _grass, _white, _wood;
-    private PackedScene[] _buildings, _characters;
+    private PackedScene[] _buildings;
     private PackedScene _taxi, _parasolA, _parasolB, _awning;
     private PackedScene[] _cars;
 
@@ -69,6 +70,7 @@ public partial class CityBuilder : Node3D
     {
         Instance = this;
         _rng = new Random(Seed);
+        _characterRng = Rng.Seeded(Seed);
         _player = PlayerPath != null && !PlayerPath.IsEmpty ? GetNodeOrNull<Node3D>(PlayerPath) : null;
         LoadAssets();
         MakeMaterials();
@@ -88,7 +90,6 @@ public partial class CityBuilder : Node3D
     private void LoadAssets()
     {
         _buildings = "abcdefghijklmn".Select(c => GD.Load<PackedScene>($"res://assets/models/buildings/building-{c}.glb")).Where(s => s != null).ToArray();
-        _characters = new[] { "man_tshirt", "woman_business" }.Select(n => GD.Load<PackedScene>($"res://assets/models/characters/{n}.glb")).Where(s => s != null).ToArray();
         _taxi = GD.Load<PackedScene>("res://assets/models/vehicles/taxi.glb");
         _cars = new[] { "sedan", "van", "suv", "hatchback-sports" }.Select(n => GD.Load<PackedScene>($"res://assets/models/vehicles/{n}.glb")).Where(s => s != null).ToArray();
         _parasolA = GD.Load<PackedScene>("res://assets/models/props/detail-parasol-a.glb");
@@ -506,21 +507,8 @@ public partial class CityBuilder : Node3D
     }
 
     // ------------------------------------------------------------------ personnages
-    /// <summary>Instancie un personnage riggé (nœud "Model") avec une légère variation de taille.</summary>
-    public Node3D MakeCharacterModel(int index = -1)
-    {
-        if (_characters.Length == 0) return new Node3D { Name = "Model" };
-        var scene = _characters[index >= 0 ? index % _characters.Length : RI(_characters.Length)];
-        var model = scene.Instantiate<Node3D>();
-        model.Name = "Model";
-        model.Scale = Vector3.One * R(0.94f, 1.04f);
-        foreach (var mi in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-        {
-            mi.VisibilityRangeEnd = 90f;
-            mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
-        }
-        return model;
-    }
+    internal int NextCharacterIndex() => _characterRng.Next(CharacterModels.Count);
+    internal float NextCharacterPhase() => (float)_characterRng.NextDouble();
 
     private void SpawnPedestrians()
     {
@@ -538,11 +526,44 @@ public partial class CityBuilder : Node3D
                 default: a = new Vector3(x1 - off, CurbHeight, z0 + 1); b = new Vector3(x1 - off, CurbHeight, z1 - 1); break;
             }
             var ped = new Pedestrian { PointA = a, PointB = b, WalkSpeed = R(1.0f, 1.5f), Name = $"Pieton{t}" };
-            ped.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.3f, Height = 1.7f }, Position = new Vector3(0, 0.85f, 0) });
-            ped.AddChild(MakeCharacterModel());
             ped.Position = a.Lerp(b, R(0, 1)) + Vector3.Up * 0.05f;
-            AddChild(ped);
+            AddPedestrian(ped);
         }
+
+        // Deux groupes le long du marché et de la station, à l'intérieur des bordures.
+        SpawnSidewalkGroup(0, new Vector3(1.5f * C, CurbHeight, 2 * C - RoadHalf - 1.3f), 0f);
+        SpawnSidewalkGroup(1, new Vector3(3.5f * C, CurbHeight, RoadHalf + 1.3f), Mathf.Pi);
+    }
+
+    private void SpawnSidewalkGroup(int group, Vector3 center, float yaw)
+    {
+        var models = Enumerable.Range(0, CharacterModels.Count).ToList();
+        for (int i = 0; i < 3; i++)
+        {
+            int choice = _characterRng.Next(models.Count);
+            AddPedestrian(new Pedestrian
+            {
+                Name = $"Groupe{group}_{i}",
+                SidewalkGroup = group,
+                StandingClip = i == 2 ? HumanoidRig.Talk : HumanoidRig.Dance,
+                Position = center + new Vector3((i - 1) * 0.94f, 0, i == 1 ? -0.32f : 0).Rotated(Vector3.Up, yaw),
+                Rotation = new Vector3(0, yaw + (1 - i) * 0.35f, 0),
+            }, models[choice]);
+            models.RemoveAt(choice);
+        }
+    }
+
+    private void AddPedestrian(Pedestrian ped, int modelIndex = -1)
+    {
+        ped.ModelIndex = modelIndex < 0 ? NextCharacterIndex() : modelIndex;
+        ped.AnimationPhase = NextCharacterPhase();
+        const float height = 1.39f;
+        ped.AddChild(new CollisionShape3D
+        {
+            Shape = new CapsuleShape3D { Radius = 0.25f, Height = height },
+            Position = new Vector3(0, height / 2, 0),
+        });
+        AddChild(ped);
     }
 
     private void SpawnTraffic()

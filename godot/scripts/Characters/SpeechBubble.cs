@@ -1,6 +1,6 @@
 using Godot;
 
-namespace MotoYaounde.Characters;
+namespace BananaLand.Characters;
 
 /// <summary>Bulle de parole 3D (Label3D en panneau) qui disparaît après quelques secondes.</summary>
 public static class SpeechBubble

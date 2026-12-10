@@ -1,7 +1,7 @@
 using Godot;
-using MotoYaounde.Core;
+using BananaLand.Core;
 
-namespace MotoYaounde.World;
+namespace BananaLand.World;
 
 /// <summary>Flèche GPS 3D flottant devant la moto, orientée vers la cible (client, lieu, destination).</summary>
 public partial class GpsArrow : Node3D

@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MotoYaounde", "MotoYaounde.csproj", "{6B8E4C2A-3F1D-4C55-9A7E-2D1B0C9E7A11}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BananaLand", "BananaLand.csproj", "{6B8E4C2A-3F1D-4C55-9A7E-2D1B0C9E7A11}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

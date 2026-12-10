@@ -1,5 +1,11 @@
 # Journal de progression
 
+## 2026-12-10
+
+- **Finitions des vêtements** (`godot/tools/characters/chibify.py`) : ourlets nets (bords lissés le long de la boucle, petits triangles isolés supprimés, épaisseur rentrée vers le corps), bas du t-shirt remonté au-dessus de l'entrejambe, semelles plates avec une découpe franche semelle/dessus, épaules adoucies. Les cinq GLB sont régénérés. Le « ! » des clients est monté à 2,05 m. APK debug réexporté (`godot/build/BananaLand.apk`, 119 Mo). Reste visible : un petit trou de manche à l'épaule quand le bras est levé (pilote au guidon) ; APK pas encore testé sur téléphone.
+- **Personnages Blender intégrés (Godot 4.3 .NET)**. Les cinq modèles chibi CC0 habillent le pilote, les passagers, les clients et les piétons. Le tirage des modèles en ville est reproductible et le client retrouve la même tenue une fois à bord. Deux groupes animent les trottoirs du marché et de la station. Les semelles suivent le sol, les mains du pilote suivent le braquage et ses pieds restent calés sur les repose-pieds. Les captures de contrôle incluent les vues de la moto et des gros plans des piétons et d’un client.
+- **Banana Land (Godot)** : les piétons, clients, passagers et le pilote adoptent des proportions chibi, avec des formes arrondies, des carnations brunes variées, des coiffures et des tenues inspirées des rues de Yaoundé. Les modèles sont générés en C# à partir de graines reproductibles. Le client garde son apparence en montant sur la moto, et les poses assises s’ajustent aux poignées et aux repose-pieds.
+
 ## 2026-12-09
 - Trois concepts proposés ; Moto Yaoundé retenu.
 - **Prototype v0** (2D, runner à 2 voies) : changement de voie au swipe, se faufiler sous les camions 16 roues, clients, jauge de confort, 4 talismans en boutique. Retour de Steve : il faut un vrai jeu 3D en monde ouvert.

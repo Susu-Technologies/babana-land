@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using MotoYaounde.Audio;
-using MotoYaounde.Characters;
-using MotoYaounde.UI;
-using MotoYaounde.Vehicle;
-using MotoYaounde.World;
-using static MotoYaounde.Core.CityLayout;
+using BananaLand.Audio;
+using BananaLand.Characters;
+using BananaLand.UI;
+using BananaLand.Vehicle;
+using BananaLand.World;
+using static BananaLand.Core.CityLayout;
 
-namespace MotoYaounde.Core;
+namespace BananaLand.Core;
 
 /// <summary>
 /// Logique de jeu reprise du prototype web (prototypes/web-3d/game.js) :
@@ -183,19 +183,42 @@ public partial class GameManager : Node
     // ================================================================== clients
     private void SpawnClient()
     {
-        bool vertical = Rng.Chance(0.5f);
-        int k = Rng.Int(N + 1);
-        float along = C * 0.5f + Rng.Int(N) * C;
-        float side = Rng.Chance(0.5f) ? -1f : 1f;
-        float off = side * (RoadHalf + 0.7f);
-        Vector3 pos = vertical ? new Vector3(k * C + off, CurbHeight, along) : new Vector3(along, CurbHeight, k * C + off);
-        if (k == 0 && side < 0 || k == N && side > 0) off = -off; // reste dans la ville
-        pos = vertical ? new Vector3(k * C + off, CurbHeight, along) : new Vector3(along, CurbHeight, k * C + off);
+        var occupied = Clients.Select(c => c.GlobalPosition)
+            .Concat(GetTree().GetNodesInGroup("pedestrian").OfType<Pedestrian>()
+                .Where(p => p.SidewalkGroup >= 0).Select(p => p.GlobalPosition)).ToArray();
+        var available = new List<Vector3>();
+        for (int row = 0; row < N; row++)
+        {
+            float middle = (row + 0.5f) * C;
+            for (int block = 0; block < N; block++)
+            {
+                float near = block * C + RoadHalf + 0.7f;
+                float far = (block + 1) * C - RoadHalf - 0.7f;
+                AddIfFree(new Vector3(near, CurbHeight, middle));
+                AddIfFree(new Vector3(far, CurbHeight, middle));
+                AddIfFree(new Vector3(middle, CurbHeight, near));
+                AddIfFree(new Vector3(middle, CurbHeight, far));
+            }
+        }
+        if (available.Count == 0) return;
 
-        var client = new ClientNpc { ClientName = Rng.Pick(FirstNames), LookTarget = Moto, Position = pos, Name = "Client" };
-        client.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.3f, Height = 1.7f }, Position = new Vector3(0, 0.85f, 0) });
-        client.AddChild(City.MakeCharacterModel());
-        var mark = new Label3D { Text = "!", FontSize = 160, PixelSize = 0.01f, OutlineSize = 24, Modulate = new Color(1f, 0.82f, 0.25f), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = new Vector3(0, 2.5f, 0), NoDepthTest = true };
+        void AddIfFree(Vector3 point)
+        {
+            if (occupied.All(p => p.DistanceSquaredTo(point) >= 1.5f * 1.5f)) available.Add(point);
+        }
+
+        var client = new ClientNpc
+        {
+            ClientName = Rng.Pick(FirstNames), LookTarget = Moto, Position = Rng.Pick(available), Name = "Client",
+            ModelIndex = City.NextCharacterIndex(), AnimationPhase = City.NextCharacterPhase(),
+        };
+        client.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.25f, Height = 1.39f }, Position = new Vector3(0, 0.695f, 0) });
+        var mark = new Label3D
+        {
+            Text = "!", FontSize = 160, PixelSize = 0.004f, OutlineSize = 24,
+            Modulate = new Color(1f, 0.82f, 0.25f), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            Position = new Vector3(0, 2.05f, 0), NoDepthTest = true,
+        };
         client.AddChild(mark);
         City.AddChild(client);
         Clients.Add(client);
@@ -263,7 +286,7 @@ public partial class GameManager : Node
         cl.QueueFree();
         _lock = null;
         Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first };
-        Moto.SetPassenger(true);
+        Moto.SetPassenger(true, cl.ModelIndex);
         Moto.PassengerNode?.BeginRide();
         SpeechBubble.Say(Moto, "D'accord, on part !", SpeechBubble.Neutral, 2.6f);
         GetTree().CreateTimer(4.0).Timeout += SpawnClient;

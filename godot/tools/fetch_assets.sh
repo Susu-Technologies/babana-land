@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-télécharge les modèles 3D et sons CC0 utilisés par Moto Yaoundé (vérifiés le 2026-12-09).
+# Re-télécharge les modèles 3D et sons CC0 utilisés par Banana Land (vérifiés le 2026-12-09).
 # Usage : bash tools/fetch_assets.sh   (depuis le dossier godot/)
 # Dépendances : curl, unzip, python3.
 set -euo pipefail

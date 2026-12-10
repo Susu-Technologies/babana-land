@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace MotoYaounde.World;
+namespace BananaLand.World;
 
 /// <summary>Planche à clous sur la chaussée : risque de crevaison quand la moto passe dessus.</summary>
 public partial class NailHazard : Area3D

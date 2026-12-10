@@ -1,0 +1,36 @@
+{
+ "pack": "<chemin vers Universal Base Characters[Standard]>",
+ "sex": "M",
+ "skin_tint": [
+  0.66,
+  0.48,
+  0.38
+ ],
+ "hair": "Hair_Buzzed",
+ "hair_stretch": 1,
+ "hair_color": "0d0b0a",
+ "beard": false,
+ "tee_smooth": 16,
+ "prop": {
+  "head": 1.8,
+  "hips": 1.08,
+  "belly": 1.15,
+  "chest": 1.05,
+  "leg_w": 1.3,
+  "leg_l": 0.66,
+  "foot": 1.3,
+  "arm_w": 1.22,
+  "arm_l": 0.72,
+  "hand": 1.2
+ },
+ "colors": {
+  "tee_a": "f2c230",
+  "tee_b": "f2c230",
+  "pants": "2f3e5c",
+  "shoes": "c0392b"
+ },
+ "chain": "e0b050",
+ "seed": 5,
+ "out": "../../assets/models/characters/banana/m1.glb",
+ "ual": "<chemin vers UAL1_Standard.glb>"
+}

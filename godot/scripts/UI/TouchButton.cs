@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace MotoYaounde.UI;
+namespace BananaLand.UI;
 
 /// <summary>Bouton rond maintenu (GAZ, FREIN...) compatible multi-touch et souris.</summary>
 public partial class TouchButton : Control

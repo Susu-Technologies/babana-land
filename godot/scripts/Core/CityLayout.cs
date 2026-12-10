@@ -1,6 +1,6 @@
 using Godot;
 
-namespace MotoYaounde.Core;
+namespace BananaLand.Core;
 
 /// <summary>
 /// Dimensions de la ville test (quadrillage comme le prototype web : 5 x 5 blocs).

@@ -1,7 +1,7 @@
 using Godot;
-using MotoYaounde.Vehicle;
+using BananaLand.Vehicle;
 
-namespace MotoYaounde.Audio;
+namespace BananaLand.Audio;
 
 /// <summary>
 /// Son moteur 125 cm³ synthétisé (dent de scie + carré filtrés) dont la fréquence suit la vitesse

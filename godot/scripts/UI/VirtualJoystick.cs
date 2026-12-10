@@ -1,7 +1,7 @@
 using Godot;
-using MotoYaounde.Core;
+using BananaLand.Core;
 
-namespace MotoYaounde.UI;
+namespace BananaLand.UI;
 
 /// <summary>
 /// Joystick virtuel de direction (multi-touch : chaque doigt est suivi par son index).

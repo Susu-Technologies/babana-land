@@ -1,7 +1,7 @@
 using Godot;
-using MotoYaounde.Core;
+using BananaLand.Core;
 
-namespace MotoYaounde.Vehicle;
+namespace BananaLand.Vehicle;
 
 /// <summary>
 /// Caméra de poursuite : suit la moto avec un léger retard, s'incline un peu avec elle,

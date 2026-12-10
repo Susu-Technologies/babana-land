@@ -1,9 +1,9 @@
 using System;
 using Godot;
-using MotoYaounde.Characters;
-using MotoYaounde.Core;
+using BananaLand.Characters;
+using BananaLand.Core;
 
-namespace MotoYaounde.Vehicle;
+namespace BananaLand.Vehicle;
 
 /// <summary>
 /// Moto benskin : RigidBody3D avec suspension custom par roue (profil de pneu par 9 rayons),
@@ -151,6 +151,7 @@ public partial class MotoController : RigidBody3D
 
         _passenger = _leanPivot.GetNodeOrNull<Passenger>("Passenger");
         _rider = _leanPivot.GetNodeOrNull<SeatedCharacter>("Rider");
+        if (_rider != null) _rider.GripFrame = _steeringVisual;
         SetPassenger(false);
 
         _impactPlayer = GetNodeOrNull<AudioStreamPlayer3D>("ImpactSound");
@@ -175,6 +176,12 @@ public partial class MotoController : RigidBody3D
     }
 
     public Passenger PassengerNode => _passenger;
+
+    internal void SetPassenger(bool on, int modelIndex)
+    {
+        if (on) _passenger?.SetModel(modelIndex);
+        SetPassenger(on);
+    }
 
     // =====================================================================
     public override void _PhysicsProcess(double delta)

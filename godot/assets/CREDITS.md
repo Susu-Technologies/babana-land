@@ -1,4 +1,4 @@
-# Crédits des assets — Moto Yaoundé
+# Crédits des assets — Banana Land
 
 Tous les assets ci-dessous sont sous licence **CC0 1.0 (domaine public)** : usage personnel et commercial libre, attribution non obligatoire (on crédite quand même). Licences vérifiées sur les pages sources le 2026-12-09. Script de re-téléchargement : `../tools/fetch_assets.sh`.
 
@@ -15,3 +15,8 @@ Tous les assets ci-dessous sont sous licence **CC0 1.0 (domaine public)** : usag
 Le son du moteur et le klaxon sont synthétisés en code (`scripts/Audio/EngineSound.cs`), aucun fichier tiers.
 
 Les fichiers `*_basecolor.jpg`, `*_normal.jpg`, `*_roughness.jpg` à côté des `.glb` sont extraits automatiquement par l'import Godot depuis les `.glb` ci-dessus (même licence).
+
+## Personnages Banana Land (godot/assets/models/characters/banana/)
+- Corps, visages, cheveux : **Universal Base Characters** par Quaternius — CC0 1.0 (https://quaternius.com/packs/universalbasecharacters.html).
+- Animations : **Universal Animation Library** par Quaternius — CC0 1.0 (https://quaternius.itch.io/universal-animation-library).
+- Proportions chibi, vêtements streetwear (t-shirts tie-dye, pantalons larges, baskets), chaînes : générés par `godot/tools/characters/chibify.py` (Blender 5.3, headless).

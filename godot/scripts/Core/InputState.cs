@@ -1,6 +1,6 @@
 using Godot;
 
-namespace MotoYaounde.Core;
+namespace BananaLand.Core;
 
 /// <summary>
 /// Point d'entrée unique des commandes : fusionne les contrôles tactiles (joystick + boutons)
