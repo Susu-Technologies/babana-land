@@ -12,3 +12,6 @@
 | 2026-12-09 | Passage à Godot 4 C# avec modèles 3D CC0, suspension réelle (trottoirs, dos-d'âne), passager réel | Steve |
 | 2026-12-10 | Projet renommé « Banana Land » (namespace C# `BananaLand`, `BananaLand.csproj/.sln`, paquet Android `cm.bananaland.game`). Dossier et dépôt GitHub inchangés. | Steve |
 | 2026-12-10 | La ville générée (quadrillage 5 × 5) est remplacée par la **vraie topographie de Mvog-Mbi** : routes, bâtiments, POI d'OpenStreetMap (ODbL, attribution à l'écran) et relief Copernicus DEM GLO-30, zone 1,2 × 1,2 km centrée entre le marché et le carrefour. Données produites par un script Python reproductible (`godot/tools/map/build_map.py`), fichiers compacts versionnés dans `godot/assets/map/mvog_mbi/`. Les rues sans revêtement indiqué sont en latérite, trottoirs seulement sur les axes principaux goudronnés. | Steve + Hark |
+
+## 2026-12-10 : direction artistique « famille Ndokoti Run / Mboa »
+Steve juge le design pas au niveau des jeux camerounais récents (Ndokoti Run, Le Responsable Mboa, 419 Rush). Décision : même famille de style (low-poly chaud, UI crème à gros contours et ombre décalée, avatars dessinés, argot), avec palette et assets propres. Les vraies rues restent, rendues en diorama stylé. Détails : docs/da/README.md.
