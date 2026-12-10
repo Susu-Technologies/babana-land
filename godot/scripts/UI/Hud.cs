@@ -220,6 +220,10 @@ public partial class Hud : CanvasLayer
         var play = new Button { Text = "JOUER", CustomMinimumSize = new Vector2(240, 64), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         play.AddThemeFontSizeOverride("font_size", 28);
         box.AddChild(play);
+        var credits = MakeLabel(box, 12, new Color(1f, 0.92f, 0.8f));
+        credits.HorizontalAlignment = HorizontalAlignment.Center;
+        credits.Text = "Carte réelle de Mvog-Mbi : © contributeurs OpenStreetMap (ODbL 1.0, openstreetmap.org/copyright)\n" +
+                       "Relief : Copernicus DEM GLO-30 © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, programme Copernicus";
         SetPaused(true);
         play.Pressed += () =>
         {

@@ -20,3 +20,15 @@ Les fichiers `*_basecolor.jpg`, `*_normal.jpg`, `*_roughness.jpg` à côté des 
 - Corps, visages, cheveux : **Universal Base Characters** par Quaternius — CC0 1.0 (https://quaternius.com/packs/universalbasecharacters.html).
 - Animations : **Universal Animation Library** par Quaternius — CC0 1.0 (https://quaternius.itch.io/universal-animation-library).
 - Proportions chibi, vêtements streetwear (t-shirts tie-dye, pantalons larges, baskets), chaînes : générés par `godot/tools/characters/chibify.py` (Blender 5.3, headless).
+
+## Carte de Mvog-Mbi (godot/assets/map/mvog_mbi/)
+
+La ville du jeu est la vraie topographie du quartier Mvog-Mbi (Yaoundé), zone de 1,2 km × 1,2 km centrée sur 3,8508 N 11,5212 E (entre le marché et le carrefour Mvog-Mbi, coordonnées vérifiées via Nominatim). Fichiers produits par `godot/tools/map/build_map.py` (reproductible, bbox en paramètre).
+
+| Fichier(s) | Contenu | Source | Licence |
+|---|---|---|---|
+| `map.json`, `buildings.json` | Routes (graphe, type, largeur, revêtement, noms), trottoirs, bâtiments (empreintes), POI, zones, arbres | **© contributeurs OpenStreetMap** — https://www.openstreetmap.org/copyright (Overpass API ou API OSM 0.6) | **ODbL 1.0** (Open Database License). Base de données dérivée : elle reste sous ODbL ; l'attribution est affichée dans le jeu (écran titre, grande carte, minicarte). |
+| `heightmap.png` | Relief 16 bits, grille 2 m | **Copernicus DEM GLO-30** — © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni dans le cadre du programme Copernicus ; bucket public AWS `s3://copernicus-dem-30m` | Licence Copernicus DEM (usage libre, y compris commercial, avec cette mention) |
+| `groundcover.png` | Couverture du sol (végétation, eau) calculée depuis OSM | dérivé des deux sources ci-dessus | ODbL 1.0 |
+
+Hauteurs des bâtiments, type de toit (tôle ou dalle) et couleurs des murs : estimés par le script (OSM n'a presque jamais `building:levels` à Mvog-Mbi), à partir de la surface au sol et d'un tirage déterministe par identifiant OSM.

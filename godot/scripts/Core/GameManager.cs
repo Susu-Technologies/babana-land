@@ -7,7 +7,6 @@ using BananaLand.Characters;
 using BananaLand.UI;
 using BananaLand.Vehicle;
 using BananaLand.World;
-using static BananaLand.Core.CityLayout;
 
 namespace BananaLand.Core;
 
@@ -91,8 +90,8 @@ public partial class GameManager : Node
         NailHazard.MotoEntered += OnNails;
         if (Moto.PassengerNode != null) Moto.PassengerNode.Reaction += (_, _) => Hud.FlashComfort();
 
-        // Départ : sur la voie de droite, face à l'est
-        Moto.GlobalTransform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2), new Vector3(C * 1.5f, 0.35f, 2 * C + LaneOffset));
+        // Départ : sur la vraie rue du marché de Mvog-Mbi, voie de droite, face au marché
+        Moto.GlobalTransform = City.StartTransform;
 
         // Les clients et la ville sont prêts après la première frame
         CallDeferred(MethodName.SpawnInitialClients);
@@ -121,6 +120,7 @@ public partial class GameManager : Node
             _sun.RotationDegrees = new Vector3(-20f - 120f * day * 0.5f - 10f, 35f + day * 80f, 0);
         }
 
+        UpdateRoute(dt);
         UpdateRide(dt);
         UpdateClients();
         UpdatePlaces();
@@ -149,7 +149,15 @@ public partial class GameManager : Node
             ? $"🎯 Objectif {ObjectiveIndex + 1}/{_objectives.Length}\n{_objectives[ObjectiveIndex].label}"
             : "🏆 Tous les objectifs sont réussis !");
         var t = CurrentTarget();
-        Hud.SetTarget(t.HasValue ? $"🧭 {t.Value.name}\n{Mathf.RoundToInt(Flat(t.Value.pos).DistanceTo(Flat(Moto.GlobalPosition)))} m" : "");
+        if (!t.HasValue) { Hud.SetTarget(""); return; }
+        string label = City.LandmarkLabels.TryGetValue(t.Value.name, out var real) ? real : t.Value.name;
+        float dist = Flat(t.Value.pos).DistanceTo(Flat(Moto.GlobalPosition));
+        if (CurrentRoute != null && CurrentRoute.Count > 1)
+        {
+            dist = 0f;
+            for (int i = 0; i < CurrentRoute.Count - 1; i++) dist += CurrentRoute[i].DistanceTo(CurrentRoute[i + 1]);
+        }
+        Hud.SetTarget($"🧭 {label}\n{Mathf.RoundToInt(dist)} m");
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.X, 0, v.Z);
@@ -171,13 +179,28 @@ public partial class GameManager : Node
         return best != null ? ("Client : " + best.ClientName, best.GlobalPosition) : null;
     }
 
-    /// <summary>Itinéraire simple en L sur le quadrillage (comme le prototype).</summary>
+    /// <summary>Itinéraire GPS courant (A* sur le vrai graphe routier), recalculé deux fois par seconde.</summary>
+    public List<Vector2> CurrentRoute { get; private set; }
+    private float _routeTimer;
+    private Vector3 _routeTarget = new(float.NaN, 0, 0);
+
+    private void UpdateRoute(float dt)
+    {
+        _routeTimer -= dt;
+        var t = CurrentTarget();
+        if (!t.HasValue) { CurrentRoute = null; return; }
+        bool moved = !(_routeTarget.DistanceTo(t.Value.pos) < 1f);
+        if (_routeTimer > 0f && !moved) return;
+        _routeTimer = 0.5f;
+        _routeTarget = t.Value.pos;
+        CurrentRoute = Route(t.Value.pos);
+    }
+
+    /// <summary>Itinéraire de la moto vers la cible sur le graphe routier réel (A*).</summary>
     public List<Vector2> Route(Vector3 target)
     {
         Vector3 p = Moto.GlobalPosition;
-        var a = new Vector2(Snap(p.X), Snap(p.Z));
-        var b = new Vector2(Snap(target.X), Snap(target.Z));
-        return new List<Vector2> { new(p.X, p.Z), a, new(b.X, a.Y), b, new(target.X, target.Z) };
+        return City.Map.FindRoute(new Vector2(p.X, p.Z), new Vector2(target.X, target.Z));
     }
 
     // ================================================================== clients
@@ -186,30 +209,20 @@ public partial class GameManager : Node
         var occupied = Clients.Select(c => c.GlobalPosition)
             .Concat(GetTree().GetNodesInGroup("pedestrian").OfType<Pedestrian>()
                 .Where(p => p.SidewalkGroup >= 0).Select(p => p.GlobalPosition)).ToArray();
-        var available = new List<Vector3>();
-        for (int row = 0; row < N; row++)
-        {
-            float middle = (row + 0.5f) * C;
-            for (int block = 0; block < N; block++)
-            {
-                float near = block * C + RoadHalf + 0.7f;
-                float far = (block + 1) * C - RoadHalf - 0.7f;
-                AddIfFree(new Vector3(near, CurbHeight, middle));
-                AddIfFree(new Vector3(far, CurbHeight, middle));
-                AddIfFree(new Vector3(middle, CurbHeight, near));
-                AddIfFree(new Vector3(middle, CurbHeight, far));
-            }
-        }
-        if (available.Count == 0) return;
-
-        void AddIfFree(Vector3 point)
-        {
-            if (occupied.All(p => p.DistanceSquaredTo(point) >= 1.5f * 1.5f)) available.Add(point);
-        }
+        // places réelles au bord des rues (trottoirs des axes, accotements des rues en latérite),
+        // de préférence ni trop près ni trop loin de la moto
+        Vector3 me = Moto.GlobalPosition;
+        var free = City.ClientSpots.Where(sp => occupied.All(o => o.DistanceSquaredTo(sp.pos) >= 1.5f * 1.5f)).ToList();
+        var near = free.Where(sp => { float d = Flat(sp.pos).DistanceTo(Flat(me)); return d > 35f && d < 230f; }).ToList();
+        var pool = near.Count > 0 ? near : free;
+        if (pool.Count == 0) return;
+        var spot = Rng.Pick(pool);
+        var available = new List<Vector3> { spot.pos };
 
         var client = new ClientNpc
         {
-            ClientName = Rng.Pick(FirstNames), LookTarget = Moto, Position = Rng.Pick(available), Name = "Client",
+            ClientName = Rng.Pick(FirstNames), LookTarget = Moto, Position = available[0], Name = "Client",
+            Rotation = new Vector3(0, Mathf.Atan2(spot.toRoad.X, spot.toRoad.Z), 0),
             ModelIndex = City.NextCharacterIndex(), AnimationPhase = City.NextCharacterPhase(),
         };
         client.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.25f, Height = 1.39f }, Position = new Vector3(0, 0.695f, 0) });

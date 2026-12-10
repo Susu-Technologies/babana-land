@@ -259,8 +259,9 @@ public partial class MotoController : RigidBody3D
             float res = Mathf.Sign(v) * (40f + (throttle <= 0f ? 140f : 0f)) + 0.42f * v * Mathf.Abs(v);
             ApplyCentralForce(-fwdG * res);
         }
-        if (AnyWheelGrounded && throttle <= 0f && fBrake <= 0f && rBrake <= 0f && Mathf.Abs(v) < 0.25f)
-            ApplyCentralForce(-fwdG * v * Mass * 6f); // immobilisation douce
+        // immobilisation douce, seulement sur le plat (< 6 %) : dans les côtes de Yaoundé la moto roule en roue libre
+        if (AnyWheelGrounded && throttle <= 0f && fBrake <= 0f && rBrake <= 0f && Mathf.Abs(v) < 0.25f && Mathf.Abs(fwdG.Y) < 0.06f)
+            ApplyCentralForce(-fwdG * v * Mass * 6f);
 
         // ----- Adhérence latérale de chaque pneu
         ApplyLateralGrip(_front, right);
@@ -399,7 +400,7 @@ public partial class MotoController : RigidBody3D
         float maxF = mu * Mathf.Clamp(w.LoadFiltered, Mass * 9.81f * 0.25f, Mass * 9.81f * 0.75f);
         Vector3 off = WheelContactOffset(w);
         if (Mathf.Abs(v) > 0.4f) ApplyForce(-fwdG * Mathf.Sign(v) * maxF, off);
-        else ApplyForce(-fwdG * Mathf.Clamp(v * Mass * 8f, -maxF, maxF), off);
+        else ApplyForce(-fwdG * Mathf.Clamp(v * Mass * 30f, -maxF, maxF), off);   // frein « serré » à l'arrêt : tient aussi en pente
     }
 
     private void ApplyLateralGrip(Wheel w, Vector3 right)

@@ -45,6 +45,13 @@ public partial class CameraRig : Camera3D
         Vector3 fwd = _moto.GlobalBasis.Z; fwd.Y = 0; fwd = fwd.Normalized();
         Vector3 wanted = p - fwd * Distance + Vector3.Up * Height;
         GlobalPosition = GlobalPosition.Lerp(wanted, Mathf.Min(1f, dt * FollowSharpness));
+        // dans une descente, le sol derrière la moto est plus haut : la caméra ne doit pas passer dessous
+        var map = World.CityBuilder.Instance?.Map;
+        if (map != null)
+        {
+            float ground = map.Height(GlobalPosition.X, GlobalPosition.Z) + 1.4f;
+            if (GlobalPosition.Y < ground) GlobalPosition = new Vector3(GlobalPosition.X, ground, GlobalPosition.Z);
+        }
 
         // rebond amorti (ressort) sur les chocs
         // (sous-pas fixes : avec un grand dt — image lente, chargement — un Euler explicite

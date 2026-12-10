@@ -5,7 +5,6 @@ using Godot;
 using BananaLand.Characters;
 using BananaLand.Vehicle;
 using BananaLand.World;
-using static BananaLand.Core.CityLayout;
 
 namespace BananaLand.Core;
 
@@ -76,12 +75,15 @@ public partial class ScreenshotDirector : Node
         string path = $"{_dir}/{name}.png";
         var err = img.SavePng(path);
         if (err != Error.Ok) throw new InvalidOperationException($"Écriture de {path} impossible ({err})");
-        GD.Print($"[screenshots] fps={Engine.GetFramesPerSecond()} t={Time.GetTicksMsec()/1000f:0.0}s");
+        GD.Print($"[screenshots] fps={Engine.GetFramesPerSecond()} t={Time.GetTicksMsec()/1000f:0.0}s triangles={RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} drawcalls={RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} objets={RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalObjectsInFrame)}");
         GD.Print($"[screenshots] {path} ({img.GetWidth()}x{img.GetHeight()}) {err} | vitesse={_moto.SpeedKmh:0.0} km/h lean={Mathf.RadToDeg(_moto.Lean):0.0}° pos={_moto.GlobalPosition} rotMoto={_moto.GlobalRotationDegrees} cam={GetViewport().GetCamera3D()?.Name} camPos={GetViewport().GetCamera3D()?.GlobalPosition} camRot={GetViewport().GetCamera3D()?.GlobalRotationDegrees}");
     }
 
     private void Teleport(Vector3 p, float yaw, float kmh)
     {
+        // jamais sous le relief (sinon la moto passe à travers la HeightMapShape3D)
+        var map = _gm.City.Map;
+        p.Y = Mathf.Max(p.Y, map.Height(p.X, p.Z) + 0.3f);
         _moto.CancelFall();
         var xf = new Transform3D(new Basis(Vector3.Up, yaw), p);
         _moto.GlobalTransform = xf;
@@ -123,6 +125,41 @@ public partial class ScreenshotDirector : Node
         _moto.Fuel = 80f;
     }
 
+    /// <summary>Budget de rendu : triangles de la vue de jeu, total puis sans chaque catégorie (ombres comprises).</summary>
+    private async Task TriangleReport()
+    {
+        GetTree().Paused = true;
+        async Task<long> Count() { await Frames(3); return (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame); }
+        long total = await Count();
+        var sun = GetTree().CurrentScene.GetNodeOrNull<DirectionalLight3D>("Sun");
+        if (sun != null) { sun.ShadowEnabled = false; GD.Print($"[budget] total {total}, sans ombres {await Count()}"); sun.ShadowEnabled = true; }
+        var groups = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Node3D>>();
+        foreach (Node n in _gm.City.GetChildren())
+        {
+            string k = n switch
+            {
+                Pedestrian or ClientNpc => "personnages",
+                TaxiAI => "voitures",
+                MultiMeshInstance3D => "arbres+marquages",
+                Label3D => "textes",
+                MeshInstance3D mi when mi.Mesh is ArrayMesh am && am.GetSurfaceCount() == 2 && am.SurfaceGetMaterial(0) is ShaderMaterial => "bâtiments ou routes",
+                MeshInstance3D => "terrain+autres maillages",
+                _ => "autres",
+            };
+            if (n is Node3D n3) { if (!groups.TryGetValue(k, out var l)) groups[k] = l = new(); l.Add(n3); }
+        }
+        foreach (var (k, l) in groups)
+        {
+            foreach (var n in l) n.Visible = false;
+            GD.Print($"[budget] {k} : {total - await Count()} triangles ({l.Count} nœuds)");
+            foreach (var n in l) n.Visible = true;
+        }
+        _moto.Visible = false;
+        GD.Print($"[budget] moto + pilote + passager : {total - await Count()}");
+        _moto.Visible = true;
+        GetTree().Paused = false;
+    }
+
     // ------------------------------------------------------------------ scénario
     private async Task Run()
     {
@@ -130,86 +167,105 @@ public partial class ScreenshotDirector : Node
         {
             await Physics(1.0f);
             StartRide();
-            var start = new Vector3(C * 1.5f, 0.35f, 2 * C + LaneOffset);
+            var city = _gm.City;
+            var map = city.Map;
+            Transform3D startXf = city.StartTransform;
+            float startYaw = Mathf.Atan2(startXf.Basis.Z.X, startXf.Basis.Z.Z);
 
-            // 1) Départ : caméra de jeu + HUD
-            Teleport(start, Mathf.Pi / 2, 0f);
+            // 1) Départ : caméra de jeu + HUD, sur la vraie rue du marché
+            Teleport(startXf.Origin, startYaw, 0f);
             await Physics(1.2f);
             UseGameCamera();
             await Physics(0.3f);
             await Shot("01_depart_hud");
+            await TriangleReport();
 
-            // 2) Virage incliné : longue rue est-ouest (z = 3C), départ côté ouest
-            Teleport(new Vector3(10f, 0.35f, 3 * C + LaneOffset), Mathf.Pi / 2, 30f);
+            // 2) Rue en pente : la côte la plus raide du quartier, en descente à 22 km/h
+            var hill = TestSpots.Hill(city, 40f, pavedOnly: true);
+            GD.Print($"[screenshots] côte : {hill.name} {hill.grade * 100:0.0} %");
+            Vector3 down = (hill.bottom - hill.top); down.Y = 0; down = down.Normalized();
+            Vector3 hs = hill.top + down * 3f; hs.Y = map.Height(hs.X, hs.Z) + 0.35f;
+            Teleport(hs, Mathf.Atan2(down.X, down.Z), 18f);
             UseGameCamera();
-            _throttleTargetKmh = 30f;
-            await Physics(1.0f);
+            _throttleTargetKmh = 22f;
+            await Physics(1.4f);
             _rig.SnapToTarget();
-            _steer = -0.55f; // vers la gauche (voie opposée) : plus de place avant le trottoir
-            for (int i = 0; i < 120 && Mathf.Abs(_moto.Lean) < 0.32f; i++) await Physics(1f / 120f);
-            await Physics(0.08f);
-            await Shot("02_virage_incline");
-            _steer = 0f; _throttleTargetKmh = -1f;
+            await Physics(0.5f);
+            await Shot("02_rue_en_pente");
+            // même instant, vue haute derrière la moto : la rue plonge devant elle
+            Vector3 mp = _moto.GlobalPosition;
+            var cam = WorldCamera(mp - down * 12f + Vector3.Up * 6.5f, mp + down * 30f + Vector3.Down * 4f, 55f);
+            await Frames(1);
+            await Shot("02b_rue_en_pente_haut");
+            cam.QueueFree();
+            _throttleTargetKmh = -1f;
+            InputState.TouchBrake = true; await Physics(1.5f); InputState.TouchBrake = false;
 
-            // 3) Gros plan latéral, moto arrêtée sur une rue calme
-            _gm.Hour = 10f;
-            Teleport(start, Mathf.Pi / 2, 0f);
-            await Physics(1.5f);
+            // 3) Vue aérienne du quartier (sans HUD, brouillard allégé, tout visible)
             _gm.Hud.Visible = false;
-            // côté gauche du pilote (+X local), à hauteur de selle
-            var cam = TempCamera(new Vector3(4.15f, 1.0f, -0.15f), new Vector3(0, 0.85f, -0.15f), 33f);
+            var env = GetTree().CurrentScene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment;
+            float fog = env?.FogDensity ?? 0f;
+            if (env != null) env.FogDensity = 0.0007f;
+            city.SetOverview(true);
+            float hc = map.Height(0, 0);
+            cam = WorldCamera(new Vector3(-70f, hc + 700f, 170f), new Vector3(0f, hc, -10f), 48f);
+            cam.Far = 3000f;
             await Physics(0.2f);
-            await Shot("03_gros_plan_lateral");
-            // angle 3/4 avant (contrôle des mains et des jambes)
+            await Shot("03_vue_aerienne");
             cam.QueueFree();
-            cam = TempCamera(new Vector3(-2.25f, 1.4f, 2.9f), new Vector3(0, 0.82f, -0.22f), 36f);
+            // aérienne rapprochée du carrefour et du marché
+            Vector3 mk = _gm.City.Landmarks.TryGetValue("Marché Mvog-Mbi", out var mkt) ? mkt : Vector3.Zero;
+            cam = WorldCamera(mk + new Vector3(-90f, 110f, 130f), mk + new Vector3(10f, 0, -10f), 50f);
+            cam.Far = 3000f;
             await Physics(0.1f);
-            await Shot("03b_trois_quarts_avant");
+            await Shot("03b_vue_aerienne_marche");
             cam.QueueFree();
-            cam = TempCamera(new Vector3(-2.3f, 1.47f, -3.45f), new Vector3(0, 0.91f, -0.4f), 36f);
-            await Physics(0.1f);
-            await Shot("03c_trois_quarts_arriere");
-            cam.QueueFree();
+            city.SetOverview(false);
+            if (env != null) env.FogDensity = fog;
             _gm.Hud.Visible = true;
 
-            // 4) Montée sur trottoir (bordure est de la route x = C), 14 km/h
+            // 4) Montée sur trottoir (vraie bordure d'un axe principal), 14 km/h
             bool impacted = false;
-            void OnImpact(float s, bool front) { if (front && s > 1.5f && _moto.GlobalPosition.X > C + RoadHalf - 2f) impacted = true; }
-            _moto.Impact += OnImpact;
-            Teleport(new Vector3(C - 3f, 0.35f, 2 * C + C * 0.5f), Mathf.Pi / 2, 0f);
-            await Physics(0.6f);
-            Teleport(_moto.GlobalPosition, Mathf.Pi / 2, 14f);
-            impacted = false;
-            UseGameCamera();
-            _throttleTargetKmh = 14f;
-            for (int i = 0; i < 400 && !impacted; i++) await Physics(1f / 120f);
-            _throttleTargetKmh = -1f;
-            await Physics(0.04f);
-            // caméra latérale temporaire (même instant), la caméra de jeu reste pour la 04
-            await Shot("04_montee_trottoir");
-            cam = TempCamera(new Vector3(-3.2f, 0.7f, 0.3f), new Vector3(0, 0.45f, 0.4f), 45f);
-            await Frames(1);
-            await Shot("04b_montee_trottoir_cote");
-            cam.QueueFree();
-            _moto.Impact -= OnImpact;
-            GD.Print($"[screenshots] choc trottoir détecté : {impacted}");
+            void OnImpact(float s, bool front) { if (front && s > 1.5f) impacted = true; }
+            var curb = TestSpots.Curb(city);
+            if (curb.ok)
+            {
+                _moto.Impact += OnImpact;
+                Teleport(curb.start + Vector3.Up * 0.3f, curb.yaw, 0f);
+                await Physics(0.6f);
+                Teleport(_moto.GlobalPosition, curb.yaw, 14f);
+                impacted = false;
+                UseGameCamera();
+                _throttleTargetKmh = 14f;
+                for (int i = 0; i < 400 && !impacted; i++) await Physics(1f / 120f);
+                _throttleTargetKmh = -1f;
+                await Physics(0.04f);
+                await Shot("04_montee_trottoir");
+                cam = TempCamera(new Vector3(-3.2f, 0.7f, 0.3f), new Vector3(0, 0.45f, 0.4f), 45f);
+                await Frames(1);
+                await Shot("04b_montee_trottoir_cote");
+                cam.QueueFree();
+                _moto.Impact -= OnImpact;
+                GD.Print($"[screenshots] choc trottoir détecté : {impacted}");
+            }
 
             // 5) Dos-d'âne à 40 km/h avec bulle du passager
             string reaction = null;
             void OnReact(string t, float l) { reaction ??= t; }
             _moto.PassengerNode.Reaction += OnReact;
             StartRide();
-            var b = _gm.City.SpeedBumps.FirstOrDefault();
-            bool alongX = Mathf.Abs(Mathf.PosMod(b.Z + 1f, C) - 1f) < 0.01f;
-            Vector3 bs = alongX ? new Vector3(b.X - 16f, 0.35f, b.Z + LaneOffset) : new Vector3(b.X - LaneOffset, 0.35f, b.Z - 16f);
-            float yaw = alongX ? Mathf.Pi / 2 : 0f;
-            Teleport(bs, yaw, 40f);
-            UseGameCamera();
-            _throttleTargetKmh = 40f;
-            for (int i = 0; i < 360 && reaction == null; i++) await Physics(1f / 120f);
-            _throttleTargetKmh = -1f;
-            await Physics(0.25f);
-            await Shot("05_dos_dane_bulle");
+            if (city.SpeedBumps.Count > 0)
+            {
+                Vector3 b = city.SpeedBumps[0], bd = city.SpeedBumpDirs[0];
+                Vector3 bs = b - bd * 16f + new Vector3(-bd.Z, 0, bd.X) * 1.6f + Vector3.Up * 0.35f;
+                Teleport(bs, Mathf.Atan2(bd.X, bd.Z), 40f);
+                UseGameCamera();
+                _throttleTargetKmh = 40f;
+                for (int i = 0; i < 360 && reaction == null; i++) await Physics(1f / 120f);
+                _throttleTargetKmh = -1f;
+                await Physics(0.25f);
+                await Shot("05_dos_dane_bulle");
+            }
             _moto.PassengerNode.Reaction -= OnReact;
             GD.Print($"[screenshots] réaction passager : {reaction ?? "AUCUNE"}");
             InputState.TouchBrake = true; await Physics(1.0f); InputState.TouchBrake = false;
@@ -227,7 +283,7 @@ public partial class ScreenshotDirector : Node
             if (best != null)
             {
                 Vector3 d = best.Velocity.LengthSquared() > 0.1f ? best.Velocity.Normalized() : best.GlobalBasis.Z; d.Y = 0; d = d.Normalized();
-                Vector3 p = best.GlobalPosition - d * 11f; p.Y = 0.35f;
+                Vector3 p = best.GlobalPosition - d * 11f; p.Y = map.Height(p.X, p.Z) + 0.4f;
                 float kmh = best.Velocity.Length() * 3.6f;
                 Teleport(p, Mathf.Atan2(d.X, d.Z), kmh);
                 UseGameCamera();
@@ -240,9 +296,12 @@ public partial class ScreenshotDirector : Node
                 GD.Print($"[screenshots] taxi {best.Name} à {kmh:0} km/h, piétons proches : {bestN}");
             }
 
-            // 7) Grande carte (la minicarte est visible sur toutes les autres captures)
+            // 7) Grande carte (vraies routes OSM, noms de lieux, itinéraire A*) (la minicarte est visible sur toutes les autres captures)
+            Teleport(startXf.Origin, startYaw, 0f);
+            if (_gm.Ride != null && _gm.City.Landmarks.ContainsKey("Gare routière")) _gm.Ride.Destination = "Gare routière";
+            await Physics(0.6f);
             _gm.Hud.SetBigMap(true);
-            await Physics(0.1f);
+            await Physics(0.6f);
             await Shot("07_carte");
             _gm.Hud.SetBigMap(false);
 
@@ -276,12 +335,14 @@ public partial class ScreenshotDirector : Node
             if (client != null)
             {
                 Vector3 focus = client.GlobalPosition;
-                Vector3 toRoad = new(Snap(focus.X) - focus.X, 0, Snap(focus.Z) - focus.Z);
-                if (Mathf.Abs(toRoad.X) < Mathf.Abs(toRoad.Z)) toRoad.Z = 0;
-                else toRoad.X = 0;
+                Vector3 toRoad = client.GlobalBasis.Z; toRoad.Y = 0;
+                var spot = _gm.City.ClientSpots.OrderBy(sp => sp.pos.DistanceSquaredTo(focus)).FirstOrDefault();
+                if (spot.toRoad.LengthSquared() > 0.1f) toRoad = spot.toRoad;
                 toRoad = toRoad.Normalized();
                 Vector3 cameraPosition = focus + toRoad * 3.7f + Vector3.Up * 1.36f;
-                Teleport(focus + toRoad * 7f + Vector3.Up * 0.2f, 0f, 0f);
+                Vector3 bikeAt = focus + toRoad * 7f;
+                bikeAt.Y = _gm.City.Map.Height(bikeAt.X, bikeAt.Z) + 0.35f;
+                Teleport(bikeAt, 0f, 0f);
                 cam = WorldCamera(cameraPosition, focus + Vector3.Up * 0.96f, 37f);
                 await Physics(0.85f);
                 await Shot("10_client_sur_le_trottoir");
