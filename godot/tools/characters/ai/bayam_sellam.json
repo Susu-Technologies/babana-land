@@ -1,0 +1,11 @@
+{
+ "name": "bayam_sellam",
+ "src": "/workspace/work/bl-raw/tsr_c2.glb",
+ "up": "+X",
+ "concept": "../concepts/rgba_c2_bayam_sellam.png",
+ "concept_back": "../concepts/rgba_b2_bayam_sellam.png",
+ "template": "../../../assets/models/characters/banana/f1.glb",
+ "out": "../../../assets/models/characters/ai/bayam_sellam.glb",
+ "tris": 10000,
+ "tex": 1024
+}
