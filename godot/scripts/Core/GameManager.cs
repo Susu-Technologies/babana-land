@@ -45,7 +45,9 @@ public partial class GameManager : Node
         public int FirstOffer;
         public float Time;
         public bool Boarding;      // le client est en train de monter
-        public int Model;
+        public bool WantsOff;      // à bout de patience : il veut descendre au prochain arrêt
+        public float WantsOffTime;
+        public bool StopHint;
     }
 
     // compteurs pour les objectifs
@@ -349,12 +351,33 @@ public partial class GameManager : Node
     private void UpdateRide(float dt)
     {
         if (Ride == null) return;
-        if (Ride.Boarding) return;
+        if (Ride.Boarding || InputState.Parked) return;
         Ride.Time += dt;
         var p = Moto.PassengerNode;
-        if (p != null && p.Comfort <= 0f) { DropOff(); return; }
+        bool stopped = Moto.SpeedKmh < 3f && !Moto.IsFallen;
+        // à bout : il demande à descendre ; il ne saute pas d'une moto qui roule
+        if (p != null && p.Comfort <= 0f && !Ride.WantsOff)
+        {
+            Ride.WantsOff = true;
+            SpeechBubble.Say(Moto.PassengerNode, Lines.Pick("passenger_wants_off"), SpeechBubble.Angry, 2.6f);
+            Hud.Toast("Le client veut descendre : arrête-toi");
+        }
+        if (Ride.WantsOff)
+        {
+            Ride.WantsOffTime += dt;
+            if (Ride.WantsOffTime > 6f && Ride.WantsOffTime - dt <= 6f)
+                SpeechBubble.Say(Moto.PassengerNode, Lines.Pick("passenger_wants_off"), SpeechBubble.Angry, 2.6f);
+            if (stopped) DropOff();
+            return;
+        }
         var d = City.Landmarks[Ride.Destination];
-        if (Flat(d).DistanceTo(Flat(Moto.GlobalPosition)) < 7f && Moto.SpeedKmh < 9f) Arrive();
+        float dist = Flat(d).DistanceTo(Flat(Moto.GlobalPosition));
+        if (dist < 7f && stopped) { Arrive(); return; }
+        if (dist < 12f && !Ride.StopHint && Moto.SpeedKmh >= 3f)
+        {
+            Ride.StopHint = true;
+            SpeechBubble.Say(Moto.PassengerNode, Lines.Pick("passenger_here"), SpeechBubble.Neutral, 2.4f);
+        }
     }
 
     private void Arrive()
@@ -389,11 +412,24 @@ public partial class GameManager : Node
     {
         Ride = null;
         int model = Moto.PassengerNode?.ModelIndex ?? 0;
-        if (Moto.IsFallen || Moto.PassengerNode == null || !Moto.HasPassenger) { Moto.SetPassenger(false); onGround?.Invoke(Moto); return; }
-        // il repart à pied vers un point à 12 m, côté trottoir
-        Vector3 side = Boarding.SidePoint(Moto);
-        Vector3 away = side + (side - Moto.GlobalPosition).Normalized() * 2.5f + Moto.GlobalBasis.Z * Rng.Range(-8f, 8f);
-        _ = Boarding.Dismount(this, Moto, model, away, onGround);
+        if (Moto.PassengerNode == null || !Moto.HasPassenger) { Moto.SetPassenger(false); onGround?.Invoke(Moto); return; }
+        if (Moto.IsFallen) { _ = Boarding.ThrownOff(this, Moto, model, onGround); return; }
+        // il descend du côté où il y a le moins de chaussée (trottoir / bas-côté), puis repart à pied
+        float side = CurbSide();
+        Vector3 sidePt = Boarding.SidePoint(Moto, side);
+        Vector3 away = sidePt + (sidePt - Moto.GlobalPosition).Normalized() * 2.5f + Moto.GlobalBasis.Z * Rng.Range(-8f, 8f);
+        away.Y = City.Map.Height(away.X, away.Z);
+        _ = Boarding.Dismount(this, Moto, model, away, onGround, side);
+    }
+
+    /// <summary>Côté de la moto le plus proche du bord de la route (−1 gauche, +1 droite).</summary>
+    private float CurbSide()
+    {
+        Vector3 right = -Moto.GlobalBasis.X; right.Y = 0; right = right.Normalized();
+        Vector3 m = Moto.GlobalPosition;
+        float cl = City.Map.RoadClearance(new Vector2(m.X - right.X * 2f, m.Z - right.Z * 2f));
+        float cr = City.Map.RoadClearance(new Vector2(m.X + right.X * 2f, m.Z + right.Z * 2f));
+        return cr > cl ? 1f : -1f;
     }
 
     private void Pay(int amount)
@@ -460,7 +496,16 @@ public partial class GameManager : Node
     private void OnCrash(string reason)
     {
         Hud.Toast(reason);
-        if (Ride != null && Moto.PassengerNode != null) Moto.PassengerNode.ApplyComfortLoss(40f);
+        // avec un passager : il tombe aussi, se relève et part sans payer
+        if (Ride != null && !Ride.Boarding)
+        {
+            string line = Lines.Pick("passenger_crash");
+            EndRide(w =>
+            {
+                SpeechBubble.Say(w, line, SpeechBubble.Angry, 2.8f);
+                Hud.Toast("Ton client est parti après la chute, sans payer 😤");
+            });
+        }
         GetTree().CreateTimer(2.7).Timeout += () => SpeechBubble.Say(Moto, Lines.Pick("rider_crash"), SpeechBubble.Angry, 2.6f);
     }
 

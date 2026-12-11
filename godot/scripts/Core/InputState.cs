@@ -23,14 +23,18 @@ public static class InputState
 
     /// <summary>Bloque les commandes (dialogue ouvert, pause, écran titre).</summary>
     public static bool Locked;
-    /// <summary>Pendant que le passager monte / descend : le pilote garde les freins serrés.</summary>
-    public static bool HoldBrake;
+    /// <summary>
+    /// Moto « garée » pendant que le passager monte ou descend : commandes ignorées, la moto
+    /// est tenue immobile (même en pente) sans déclencher la marche arrière. Indépendant de
+    /// <see cref="Locked"/>, que les dialogues remettent à faux en se fermant.
+    /// </summary>
+    public static bool Parked;
 
     public static void Poll()
     {
-        if (Locked)
+        if (Locked || Parked)
         {
-            Steer = 0; Throttle = 0; FrontBrake = HoldBrake ? 1f : 0f; RearBrake = HoldBrake ? 1f : 0f;
+            Steer = 0; Throttle = 0; FrontBrake = 0; RearBrake = 0;
             return;
         }
 
@@ -50,6 +54,6 @@ public static class InputState
     {
         bool h = HornRequested;
         HornRequested = false;
-        return h && !Locked;
+        return h && !Locked && !Parked;
     }
 }

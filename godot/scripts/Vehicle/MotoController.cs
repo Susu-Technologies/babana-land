@@ -242,6 +242,7 @@ public partial class MotoController : RigidBody3D
         // ----- Freins (force limitée par la charge de chaque roue => plongée de fourche au freinage avant)
         bool stopped = Mathf.Abs(v) < 0.4f;
         if (fBrake > 0.5f && throttle <= 0f && stopped) _brakeHold += dt; else if (fBrake < 0.5f) _brakeHold = 0f;
+        if (InputState.Parked) _brakeHold = 0f;
         bool reversing = _brakeHold > 0.6f;
         if (reversing)
         {
@@ -262,6 +263,14 @@ public partial class MotoController : RigidBody3D
         // immobilisation douce, seulement sur le plat (< 6 %) : dans les côtes de Yaoundé la moto roule en roue libre
         if (AnyWheelGrounded && throttle <= 0f && fBrake <= 0f && rBrake <= 0f && Mathf.Abs(v) < 0.25f && Mathf.Abs(fwdG.Y) < 0.06f)
             ApplyCentralForce(-fwdG * v * Mass * 6f);
+
+        // ----- Moto tenue à l'arrêt (passager qui monte / descend) : pieds au sol, freins serrés
+        if (InputState.Parked && control && AnyWheelGrounded)
+        {
+            Vector3 vPlane = LinearVelocity - groundN * LinearVelocity.Dot(groundN);
+            ApplyCentralForce(-vPlane * Mass * 12f - fwdG * fwdG.Dot(Vector3.Down * 9.81f * Mass));
+            AngularVelocity = AngularVelocity.Lerp(Vector3.Zero, Mathf.Min(1f, dt * 8f));
+        }
 
         // ----- Adhérence latérale de chaque pneu
         ApplyLateralGrip(_front, right);

@@ -60,11 +60,21 @@ public partial class ScreenshotDirector : Node
 
     private async Task Frames(int n)
     {
-        for (int i = 0; i < n; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        bool headless = DisplayServer.GetName() == "headless";
+        for (int i = 0; i < n; i++)
+            if (headless) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            else await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
     }
 
     private async Task Shot(string name)
     {
+        if (DisplayServer.GetName() == "headless")
+        {
+            GD.Print($"[shot] {name} moto={_moto.GlobalPosition} v={_moto.LinearVelocity.Length():0.00} parked={InputState.Parked} fallen={_moto.IsFallen} passager={_moto.HasPassenger}");
+            foreach (Node n in _gm.City.GetChildren())
+                if (n is ClientNpc c) GD.Print($"    {c.Name} pos={c.GlobalPosition} swing={c.LegSwing:0.00} main={c.HandOnSeat:0.00} dist moto={c.GlobalPosition.DistanceTo(_moto.GlobalPosition):0.00}");
+            return;
+        }
         // image figée : on suspend la simulation le temps du rendu (sinon, à 1 image/s en rendu
         // logiciel, la physique avance de plusieurs dixièmes de seconde avant la capture)
         bool wasPaused = GetTree().Paused;
@@ -443,6 +453,7 @@ public partial class ScreenshotDirector : Node
     // ------------------------------------------------------------------ monde : objets, densité, montée / descente
     private async Task RunWorld()
     {
+        Boarding.Trace = true;
         try
         {
             await Physics(1.0f);
@@ -461,35 +472,54 @@ public partial class ScreenshotDirector : Node
             await Shot("17_rue_du_marche");
             InputState.TouchBrake = true; await Physics(1.5f); InputState.TouchBrake = false;
 
-            // 2) montée d'un client : il marche jusqu'à la moto puis enjambe la selle
-            Vector3 side = Boarding.SidePoint(_moto);
-            Vector3 away = side + (side - _moto.GlobalPosition).Normalized() * 2.2f - _moto.GlobalBasis.Z * 1.2f;
-            away.Y = city.Map.Height(away.X, away.Z);
+            // 2) montée d'un client : il approche de l'avant-gauche, contourne, pose la main, enjambe
+            _moto.LinearVelocity = Vector3.Zero;
+            await Physics(0.5f);
+            Vector3 m0 = _moto.GlobalPosition;
+            Vector3 left = _moto.GlobalBasis.X;   // gauche de la moto
+            Vector3 from = m0 + left * 2.6f + _moto.GlobalBasis.Z * 1.5f;
+            from.Y = city.Map.Height(from.X, from.Z);
             var client = new ClientNpc { ClientName = "Test", ModelIndex = 2, Name = "ClientTest" };
             city.AddChild(client);
-            client.GlobalPosition = away;
-            await Physics(0.3f);
+            client.GlobalPosition = from;
+            await Physics(0.2f);
             _gm.Ride = new GameManager.RideInfo { Destination = "Marché Mvog-Mbi", Price = 300, FirstOffer = 250, Boarding = true };
             bool seated = false;
+            Engine.TimeScale = 0.08;   // ralenti : en rendu logiciel (~1 image/s) l'enjambée tiendrait en 2 images
             var mount = Boarding.Mount(this, client, _moto, () => { _moto.SetPassenger(true, 2); _moto.PassengerNode?.BeginRide(); seated = true; });
-            var cam = TempCamera(new Vector3(-3.6f, 1.7f, 1.2f), new Vector3(-0.3f, 0.8f, -0.4f), 50f);
-            for (int i = 0; i < 60 && IsInstanceValid(client) && client.GlobalPosition.DistanceTo(side) > 0.25f; i++) await Physics(0.1f);
-            await Shot("18_client_arrive_a_la_moto");
-            await Physics(Boarding.MountSeconds * 0.5f);
+            var cam = WorldCamera(m0 + left * 3.4f + Vector3.Up * 1.6f + _moto.GlobalBasis.Z * 1.0f, m0 + Vector3.Up * 0.8f - _moto.GlobalBasis.Z * 0.4f, 55f);
+            await Physics(0.9f);
+            await Shot("18_client_contourne");
+            GD.Print("[world] ralenti x0.08 pendant la montée / descente");
+            for (int i = 0; i < 3000 && IsInstanceValid(client) && client.LegSwing < 0.05f; i++) await Frames(1);
+            await Shot("18b_main_sur_la_selle");
+            for (int i = 0; i < 3000 && IsInstanceValid(client) && client.LegSwing < 0.92f; i++) await Frames(1);
             await Shot("19_montee_enjambe");
             await mount;
             await Physics(0.4f);
             await Shot("20_passager_assis");
-            GD.Print($"[world] assis={seated} passager={_moto.HasPassenger}");
+            GD.Print($"[world] assis={seated} passager={_moto.HasPassenger} dérive moto pendant la montée={_moto.GlobalPosition.DistanceTo(m0):0.00} m");
 
-            // 3) descente : il se lève, enjambe, pose le pied et s'éloigne
-            Vector3 target = side + (side - _moto.GlobalPosition).Normalized() * 3f + _moto.GlobalBasis.Z * 6f;
+            // 3) descente côté trottoir : il se lève, enjambe, pose le pied, paie et s'éloigne
+            Vector3 m1 = _moto.GlobalPosition;
+            Vector3 target = m1 + left * 3f + _moto.GlobalBasis.Z * 6f;
+            target.Y = city.Map.Height(target.X, target.Z);
             _gm.Ride = null;
-            var dis = Boarding.Dismount(this, _moto, 2, target, w => SpeechBubble.Say(w, "Tiens ton ndo.", SpeechBubble.Neutral, 2.6f));
-            await Physics(Boarding.DismountSeconds * 0.55f);
+            var dis = Boarding.Dismount(this, _moto, 2, target, w => SpeechBubble.Say(w, "Tiens ton ndo.", SpeechBubble.Neutral, 2.6f), -1f);
+            ClientNpc walker = null;
+            for (int i = 0; i < 3000; i++)
+            {
+                walker ??= city.GetNodeOrNull<ClientNpc>("PassagerDescendu");
+                if (walker != null && walker.LegSwing > 0.92f) break;
+                await Frames(1);
+            }
             await Shot("21_descente");
-            await Physics(Boarding.DismountSeconds * 0.6f + 1.6f);
+            await Physics(Boarding.DismountSeconds * 0.5f);
+            GD.Print($"[world] fin de descente : dérive={_moto.GlobalPosition.DistanceTo(m1):0.00} m parked={InputState.Parked}");
+            await Physics(1.0f);
             await Shot("22_paye_et_repart");
+            Engine.TimeScale = 1.0;
+            GD.Print($"[world] dérive moto pendant la descente={_moto.GlobalPosition.DistanceTo(m1):0.00} m");
             cam.QueueFree();
 
             // 4) carrefour : benskins garés, call-box, poteaux et câbles

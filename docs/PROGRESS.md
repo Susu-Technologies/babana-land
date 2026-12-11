@@ -59,3 +59,12 @@
 - Tirage aléatoire séparé : les dangers (nids-de-poule, dos-d'âne) restent aux mêmes places.
 - Captures : `docs/captures/monde/` (mode `-- --screenshots --world`).
 - Limites : animation de montée procédurale (pas de clip d'enjambée) ; triangles générés en hausse (≈1,28 M au total, à mesurer en vue de jeu) ; peu d'objets visibles sur la capture du carrefour ; l'heure forcée de la capture n'est pas appliquée (6 h au lieu de 16 h 48).
+
+## 2026-12-10 22:50 — Interactions passager corrigées
+- Bug : la moto avançait pendant la montée (frein tenu à l'arrêt = marche arrière ; la fermeture du dialogue remettait `Locked` à faux). Nouveau `InputState.Parked` : moto tenue immobile, même en pente (dérive mesurée 0,04 m montée, 0,03 m descente, contre 4,12 m avant).
+- Montée : le client contourne par l'arrière, se tourne dans le sens de la moto, pose la main sur la selle, lève la jambe (IK) et s'assoit.
+- Descente côté bord de route (`CurbSide`), main sur la selle, jambe qui repasse ; paiement depuis le piéton.
+- Client à bout : demande à descendre et attend l'arrêt (plus de saut d'une moto qui roule). Arrivée validée seulement à l'arrêt, avec « C'est ici, arrête-toi ! » à 12 m.
+- Chute avec passager : il tombe, se relève et part sans payer.
+- Captures `--world` au ralenti (x0,08) pour voir l'enjambée en rendu logiciel.
+- Reste : jambe qui part trop en arrière à la descente, enjambée peu visible côté caméra à la montée ; un vrai clip reste meilleur.

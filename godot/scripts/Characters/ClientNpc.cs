@@ -15,6 +15,12 @@ public partial class ClientNpc : StaticBody3D
     private Vector3? _walkTo;
     private float _walkSpeed = 1.3f, _walkTimeout;
     private TaskCompletionSource<bool> _walkDone;
+    /// <summary>Enjambée de la selle : 0 = debout, 1 = jambe au plus haut au-dessus de la selle.</summary>
+    internal float LegSwing;
+    /// <summary>+1 : la moto est à droite du personnage (il monte par la gauche de la moto), −1 : à gauche.</summary>
+    internal float SwingSide = 1f;
+    /// <summary>0..1 : main posée sur la selle passager pour s'appuyer.</summary>
+    internal float HandOnSeat;
     private HumanoidRig _rig;
     private float _t;
 
@@ -61,6 +67,35 @@ public partial class ClientNpc : StaticBody3D
         Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, Mathf.Atan2(to.X, to.Z), Mathf.Min(1f, dt * 8f)), 0);
     }
 
+    /// <summary>
+    /// Pose de l'enjambée : la jambe côté moto se lève, genou plié, et passe par-dessus la selle ;
+    /// la main du même côté s'appuie sur la selle passager. Repère du personnage : il regarde +Z, sa droite est −X.
+    /// </summary>
+    private void PoseBoarding()
+    {
+        Basis axes = _rig.From(this).Basis.Orthonormalized();
+        var leg = SwingSide > 0 ? _rig.Right : _rig.Left;
+        var arm = SwingSide > 0 ? _rig.Right : _rig.Left;
+        float sx = -SwingSide;   // côté moto, en X du personnage
+        if (LegSwing > 0.001f)
+        {
+            Vector3 hip = _rig.Pose(leg.Thigh).Origin;
+            Vector3 foot = _rig.Pose(leg.Foot).Origin;
+            float w = LegSwing;
+            // pied levé jusqu'à la hauteur de la selle (~0,85 m) et déporté de l'autre côté
+            Vector3 raised = hip + axes * new Vector3(sx * (0.1f + 0.45f * w), -0.75f + 0.62f * w, -0.12f * w);
+            _rig.AnchorLimb(leg.Thigh, leg.Shin, leg.Foot, foot.Lerp(raised, Mathf.Min(1f, w * 1.4f)), axes * new Vector3(sx * 0.3f, 0.2f, 1f));
+            // le buste se penche vers la moto
+            _rig.Rotate(_rig.SpineMid, axes * Vector3.Forward, sx * -0.22f * w);
+        }
+        if (HandOnSeat > 0.001f)
+        {
+            Transform3D hand = _rig.Pose(arm.Hand);
+            Vector3 seat = _rig.Pose(_rig.Hips).Origin + axes * new Vector3(sx * 0.42f, -0.05f, -0.1f);
+            _rig.AnchorLimb(arm.Arm, arm.Elbow, arm.Hand, hand.Origin.Lerp(seat, HandOnSeat), axes * new Vector3(-sx, -0.5f, -1f));
+        }
+    }
+
     public override void _Process(double delta)
     {
         if (_walkTo.HasValue) StepWalk((float)delta);
@@ -68,6 +103,7 @@ public partial class ClientNpc : StaticBody3D
         _rig.Skeleton.ResetBonePoses();
         _rig.Anim.Advance(delta);
         _rig.GroundShoes(ModelIndex);
+        if (LegSwing > 0.001f || HandOnSeat > 0.001f) { PoseBoarding(); return; }
         if (!IsInstanceValid(LookTarget)) return;
 
         Vector3 toMoto = LookTarget.GlobalPosition - GlobalPosition;
