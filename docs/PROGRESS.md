@@ -68,3 +68,4 @@
 - Chute avec passager : il tombe, se relève et part sans payer.
 - Captures `--world` au ralenti (x0,08) pour voir l'enjambée en rendu logiciel.
 - Reste : jambe qui part trop en arrière à la descente, enjambée peu visible côté caméra à la montée ; un vrai clip reste meilleur.
+- 23:02 : défaut de descente corrigé : c'était la jambe côté trottoir qui se levait (vers l'arrière). Désormais le pied côté trottoir reste au sol et la jambe côté moto repasse au-dessus de la selle (`SwingSide = -side`).

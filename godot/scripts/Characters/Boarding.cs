@@ -130,7 +130,9 @@ public static class Boarding
             float yaw = Mathf.Atan2(fwd.X, fwd.Z);
             walker = new ClientNpc { ClientName = "Passager", ModelIndex = modelIndex, Name = "PassagerDescendu", Walker = true, Rotation = new Vector3(0, yaw, 0) };
             World.CityBuilder.Instance.AddChild(walker);
-            walker.SwingSide = side;
+            // en fin de descente la moto est du côté opposé à la marche : c'est la jambe côté moto
+            // (celle qui était de l'autre côté de la selle) qui repasse, l'autre pied est déjà au sol
+            walker.SwingSide = -side;
             Vector3 start = new(seat.X, seat.Y - 0.55f, seat.Z);
             Vector3 end = SidePoint(moto, side);
             walker.GlobalPosition = start;

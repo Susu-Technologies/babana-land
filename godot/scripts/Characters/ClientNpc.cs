@@ -83,7 +83,7 @@ public partial class ClientNpc : StaticBody3D
             Vector3 foot = _rig.Pose(leg.Foot).Origin;
             float w = LegSwing;
             // pied levé jusqu'à la hauteur de la selle (~0,85 m) et déporté de l'autre côté
-            Vector3 raised = hip + axes * new Vector3(sx * (0.1f + 0.45f * w), -0.75f + 0.62f * w, -0.12f * w);
+            Vector3 raised = hip + axes * new Vector3(sx * (0.1f + 0.45f * w), -0.75f + 0.62f * w, -0.04f * w);
             _rig.AnchorLimb(leg.Thigh, leg.Shin, leg.Foot, foot.Lerp(raised, Mathf.Min(1f, w * 1.4f)), axes * new Vector3(sx * 0.3f, 0.2f, 1f));
             // le buste se penche vers la moto
             _rig.Rotate(_rig.SpineMid, axes * Vector3.Forward, sx * -0.22f * w);
