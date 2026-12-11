@@ -18,7 +18,7 @@ namespace BananaLand.World;
 public partial class CityBuilder : Node3D
 {
     [Export] public int Seed = 237;
-    [Export] public int PedestrianCount = 14;
+    [Export] public int PedestrianCount = 24;
     [Export] public int TaxiCount = 6;
     [Export] public int OtherCarCount = 3;
     [Export] public int PotholeCount = 34;
@@ -87,6 +87,7 @@ public partial class CityBuilder : Node3D
         LoadAssets();
         MakeMaterials();
         IndexBuildings();
+        DensifyBuildings();
         PlanHazards();
         BuildTerrain();
         BuildRoads();
@@ -101,6 +102,7 @@ public partial class CityBuilder : Node3D
         BuildNails();
         PlanClientSpots();
         PlanStart();
+        BuildDressing();
         SpawnPedestrians();
         SpawnTraffic();
         GD.Print($"[carte] {Map.Name} : {Map.Edges.Count} routes ({Map.RoadKm:0.0} km), {Map.Buildings.Count} bâtiments, relief {Map.HMax - Map.HMin:0.0} m, " +
@@ -1146,10 +1148,15 @@ public partial class CityBuilder : Node3D
 
     private void SpawnPedestrians()
     {
-        var spots = ClientSpots.Where(c => c.pos.Length() < 300f).ToList();
+        // densité : plus de monde autour du marché (60 % des piétons à moins de 150 m)
+        Vector3 mkt = Landmarks.TryGetValue("Marché Mvog-Mbi", out var mk) ? mk : Vector3.Zero;
+        var all = ClientSpots.Where(c => c.pos.Length() < 300f).ToList();
+        var nearMarket = all.Where(c => c.pos.DistanceTo(mkt) < 150f).ToList();
+        var spots = all;
         for (int t = 0, guard = 0; t < PedestrianCount && guard < 400 && spots.Count > 0; guard++)
         {
-            var (pos, toRoad) = spots[RI(spots.Count)];
+            var pool = nearMarket.Count > 0 && R(0, 1) < 0.6f ? nearMarket : spots;
+            var (pos, toRoad) = pool[RI(pool.Count)];
             Vector3 along = toRoad.Cross(Vector3.Up).Normalized() * (RI(2) == 0 ? 1 : -1);
             Vector3 a = pos, b = pos + along * R(10f, 18f);
             Vector2 b2 = new(b.X, b.Z);

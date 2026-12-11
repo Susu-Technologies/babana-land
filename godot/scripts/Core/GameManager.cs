@@ -44,6 +44,8 @@ public partial class GameManager : Node
         public int Price;
         public int FirstOffer;
         public float Time;
+        public bool Boarding;      // le client est en train de monter
+        public int Model;
     }
 
     // compteurs pour les objectifs
@@ -329,18 +331,25 @@ public partial class GameManager : Node
     {
         if (price > first) _nego++;
         Clients.Remove(cl);
-        cl.QueueFree();
         _lock = null;
-        Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first };
-        Moto.SetPassenger(true, cl.ModelIndex);
-        Moto.PassengerNode?.BeginRide();
-        SpeechBubble.Say(Moto, Lines.Pick("rider_go"), SpeechBubble.Neutral, 2.6f);
+        Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first, Boarding = true };
+        SpeechBubble.Say(Moto, Lines.Pick("rider_mount"), SpeechBubble.Neutral, 2.2f);
+        int model = cl.ModelIndex;
+        _ = Boarding.Mount(this, cl, Moto, () =>
+        {
+            if (Ride == null) return;
+            Ride.Boarding = false;
+            Moto.SetPassenger(true, model);
+            Moto.PassengerNode?.BeginRide();
+            SpeechBubble.Say(Moto, Lines.Pick("rider_go"), SpeechBubble.Neutral, 2.6f);
+        });
         GetTree().CreateTimer(4.0).Timeout += SpawnClient;
     }
 
     private void UpdateRide(float dt)
     {
         if (Ride == null) return;
+        if (Ride.Boarding) return;
         Ride.Time += dt;
         var p = Moto.PassengerNode;
         if (p != null && p.Comfort <= 0f) { DropOff(); return; }
@@ -360,22 +369,31 @@ public partial class GameManager : Node
         if (Ride.Destination == "Marché Mvog-Mbi") _market++;
         if (p == null || !p.Complained) _clean++;
         string detail = paid < Ride.Price ? $" (au lieu de {Ride.Price} : confort {Mathf.RoundToInt(comfort)} %)" : "";
-        Hud.Toast($"Course payée : {paid} FCFA{detail}{(tip > 0 ? $" + {tip} de pourboire" : "")}");
-        SpeechBubble.Say(Moto, Lines.Pick(tip > 0 ? "pay_tip" : comfort < 50 ? "pay_bad" : "pay_ok"), SpeechBubble.Neutral, 2.6f);
-        EndRide();
+        string line = Lines.Pick(tip > 0 ? "pay_tip" : comfort < 50 ? "pay_bad" : "pay_ok");
+        string toast = $"Course payée : {paid} FCFA{detail}{(tip > 0 ? $" + {tip} de pourboire" : "")}";
+        EndRide(walker =>
+        {
+            Hud.Toast(toast);
+            SpeechBubble.Say(walker, line, SpeechBubble.Neutral, 2.6f);
+        });
     }
 
     private void DropOff()
     {
         SpeechBubble.Say(Moto, Lines.Pick("drop_angry"), SpeechBubble.Angry, 2.6f);
-        Hud.Toast("Le client est descendu sans payer 😤");
-        EndRide();
+        EndRide(_ => Hud.Toast("Le client est descendu sans payer 😤"));
     }
 
-    private void EndRide()
+    /// <summary>Fin de course : le passager descend (animation), puis <paramref name="onGround"/> (paiement…).</summary>
+    private void EndRide(Action<Node3D> onGround = null)
     {
         Ride = null;
-        Moto.SetPassenger(false);
+        int model = Moto.PassengerNode?.ModelIndex ?? 0;
+        if (Moto.IsFallen || Moto.PassengerNode == null || !Moto.HasPassenger) { Moto.SetPassenger(false); onGround?.Invoke(Moto); return; }
+        // il repart à pied vers un point à 12 m, côté trottoir
+        Vector3 side = Boarding.SidePoint(Moto);
+        Vector3 away = side + (side - Moto.GlobalPosition).Normalized() * 2.5f + Moto.GlobalBasis.Z * Rng.Range(-8f, 8f);
+        _ = Boarding.Dismount(this, Moto, model, away, onGround);
     }
 
     private void Pay(int amount)

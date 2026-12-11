@@ -164,6 +164,7 @@ public partial class ScreenshotDirector : Node
     private async Task Run()
     {
         if (OS.GetCmdlineUserArgs().Contains("--fx")) { await RunFx(); return; }
+        if (OS.GetCmdlineUserArgs().Contains("--world")) { await RunWorld(); return; }
         try
         {
             await Physics(1.0f);
@@ -428,6 +429,88 @@ public partial class ScreenshotDirector : Node
             await Physics(0.3f);
             await Shot("16_quartier_coupure");
             cam.QueueFree();
+        }
+        catch (Exception e)
+        {
+            GD.PushError("[screenshots] " + e);
+            GetTree().Quit(1);
+            return;
+        }
+        GD.Print("[screenshots] terminé");
+        GetTree().Quit();
+    }
+
+    // ------------------------------------------------------------------ monde : objets, densité, montée / descente
+    private async Task RunWorld()
+    {
+        try
+        {
+            await Physics(1.0f);
+            var atm = Atmosphere.Instance;
+            atm?.ForceHour(16.8f); atm?.ForceRain(false, 0f); atm?.ForcePower(true);
+            var city = _gm.City;
+            Transform3D startXf = city.StartTransform;
+            float startYaw = Mathf.Atan2(startXf.Basis.Z.X, startXf.Basis.Z.Z);
+            _moto.Fuel = 80f;
+
+            // 1) rue du marché, caméra de jeu : étals, parasols, piétons
+            Teleport(startXf.Origin, startYaw, 0f);
+            await Physics(1.0f);
+            UseGameCamera();
+            _throttleTargetKmh = 14f; await Physics(3.0f); _throttleTargetKmh = -1f;
+            await Shot("17_rue_du_marche");
+            InputState.TouchBrake = true; await Physics(1.5f); InputState.TouchBrake = false;
+
+            // 2) montée d'un client : il marche jusqu'à la moto puis enjambe la selle
+            Vector3 side = Boarding.SidePoint(_moto);
+            Vector3 away = side + (side - _moto.GlobalPosition).Normalized() * 2.2f - _moto.GlobalBasis.Z * 1.2f;
+            away.Y = city.Map.Height(away.X, away.Z);
+            var client = new ClientNpc { ClientName = "Test", ModelIndex = 2, Name = "ClientTest" };
+            city.AddChild(client);
+            client.GlobalPosition = away;
+            await Physics(0.3f);
+            _gm.Ride = new GameManager.RideInfo { Destination = "Marché Mvog-Mbi", Price = 300, FirstOffer = 250, Boarding = true };
+            bool seated = false;
+            var mount = Boarding.Mount(this, client, _moto, () => { _moto.SetPassenger(true, 2); _moto.PassengerNode?.BeginRide(); seated = true; });
+            var cam = TempCamera(new Vector3(-3.6f, 1.7f, 1.2f), new Vector3(-0.3f, 0.8f, -0.4f), 50f);
+            for (int i = 0; i < 60 && IsInstanceValid(client) && client.GlobalPosition.DistanceTo(side) > 0.25f; i++) await Physics(0.1f);
+            await Shot("18_client_arrive_a_la_moto");
+            await Physics(Boarding.MountSeconds * 0.5f);
+            await Shot("19_montee_enjambe");
+            await mount;
+            await Physics(0.4f);
+            await Shot("20_passager_assis");
+            GD.Print($"[world] assis={seated} passager={_moto.HasPassenger}");
+
+            // 3) descente : il se lève, enjambe, pose le pied et s'éloigne
+            Vector3 target = side + (side - _moto.GlobalPosition).Normalized() * 3f + _moto.GlobalBasis.Z * 6f;
+            _gm.Ride = null;
+            var dis = Boarding.Dismount(this, _moto, 2, target, w => SpeechBubble.Say(w, "Tiens ton ndo.", SpeechBubble.Neutral, 2.6f));
+            await Physics(Boarding.DismountSeconds * 0.55f);
+            await Shot("21_descente");
+            await Physics(Boarding.DismountSeconds * 0.6f + 1.6f);
+            await Shot("22_paye_et_repart");
+            cam.QueueFree();
+
+            // 4) carrefour : benskins garés, call-box, poteaux et câbles
+            Vector3 cr = city.Landmarks.Where(kv => kv.Key.Contains("Carrefour")).Select(kv => kv.Value).FirstOrDefault();
+            _gm.Hud.Visible = false;
+            if (atm != null) atm.FogScale = 0.4f;
+            cam = WorldCamera(cr + new Vector3(-22f, 14f, 18f), cr + new Vector3(4f, 0f, -2f), 55f);
+            await Physics(0.3f);
+            await Shot("23_carrefour");
+            cam.QueueFree();
+
+            // 5) densité : vue aérienne rapprochée du marché, maisons ajoutées comprises
+            city.SetOverview(true);
+            if (atm != null) atm.FogScale = 0.15f;
+            Vector3 mk = city.Landmarks.TryGetValue("Marché Mvog-Mbi", out var mkt) ? mkt : Vector3.Zero;
+            cam = WorldCamera(mk + new Vector3(-60f, 70f, 85f), mk + new Vector3(10f, 0, -10f), 50f);
+            cam.Far = 3000f;
+            await Physics(0.3f);
+            await Shot("24_densite_marche");
+            cam.QueueFree();
+            city.SetOverview(false);
         }
         catch (Exception e)
         {

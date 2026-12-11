@@ -78,6 +78,7 @@ public static class Lines
         ["haggle_refuse"] = new[] { "Voleur ! Je prends un autre !", "Na thief you be ! I go take another one.", "Garde ta moto, je marche !" },
 
         // ---------- le benskineur
+        ["rider_mount"] = new[] { "Monte, mbom !", "Monte derrière, tiens-toi bien.", "Climb, make we go !" },
         ["rider_go"] = new[] { "On go !", "Monte, on part !", "Make we go !" },
         ["rider_horn"] = new[] { "Pim pim !", "Pim pim ! Commot for road !", "Pim pim, mbom !" },
         ["rider_crash"] = new[] { "Wèèè ma moto…", "Eh ma reme ! Ma moto !", "Na wa for dis road !" },

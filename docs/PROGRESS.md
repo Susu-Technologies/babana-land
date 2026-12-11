@@ -51,3 +51,11 @@
 - Bug corrigé : l'ambiance ne se mettait pas à jour pendant la pause (le ciel restait sur l'heure précédente) ; `Atmosphere` tourne maintenant en `ProcessMode.Always`, ses minuteries s'arrêtent en pause.
 - `FogScale` : brouillard réduit pour les vues aériennes (et la grande carte plus tard).
 - Limites : de près dans la rue du marché, l'écart nuit/coupure reste modéré (peu de lampadaires dans le champ) ; non testé sur téléphone ; coût GPU des 8 lumières à mesurer sur Android.
+
+## 2026-12-10 (22:20 EST) — Objets, disposition, topographie, densité, montée/descente
+- `Characters/Boarding.cs` : le client marche jusqu'au flanc gauche de la moto, enjambe la selle (arc + pivot), s'assoit ; la suspension arrière s'enfonce. Descente à l'arrêt : il enjambe vers la gauche, pose le pied, paie (bulle sortie du piéton) puis repart à pied. Freins tenus et commandes bloquées pendant l'animation (`InputState.HoldBrake`).
+- `World/CityDressing.cs` : densité (+900 maisons en parpaings/tôle comblant les terrains vides, orientées vers la rue, 2 niveaux plus fréquents près du marché) ; murets de soutènement en moellons sur les pistes à fort dévers (~1 km) ; objets placés sur bas-côtés et trottoirs, jamais sur la chaussée ni sur les places de clients : ~610 étals (marché + abords, densité décroissante), 44 call-box, 27 vendeurs de zoua-zoua, 24 braiseurs (fumée), 15 tas d'ordures, 21 pousse-pousse, 25 benskins garés (file au carrefour), panneaux peints, poteaux ENEO + câbles. MultiMesh par type et par case de 80 m, collisions.
+- Piétons : 24 (60 % à moins de 150 m du marché).
+- Tirage aléatoire séparé : les dangers (nids-de-poule, dos-d'âne) restent aux mêmes places.
+- Captures : `docs/captures/monde/` (mode `-- --screenshots --world`).
+- Limites : animation de montée procédurale (pas de clip d'enjambée) ; triangles générés en hausse (≈1,28 M au total, à mesurer en vue de jeu) ; peu d'objets visibles sur la capture du carrefour ; l'heure forcée de la capture n'est pas appliquée (6 h au lieu de 16 h 48).

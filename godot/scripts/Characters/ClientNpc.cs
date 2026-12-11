@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Godot;
 
 namespace BananaLand.Characters;
@@ -9,24 +10,60 @@ public partial class ClientNpc : StaticBody3D
     public Node3D LookTarget;
     internal int ModelIndex;
     internal float AnimationPhase;
+    /// <summary>Simple marcheur (passager qui vient de descendre) : ni client, ni collision.</summary>
+    internal bool Walker;
+    private Vector3? _walkTo;
+    private float _walkSpeed = 1.3f, _walkTimeout;
+    private TaskCompletionSource<bool> _walkDone;
     private HumanoidRig _rig;
     private float _t;
 
     public override void _Ready()
     {
-        AddToGroup("client");
-        CollisionLayer = 1 << 3;
+        if (!Walker) AddToGroup("client");
+        CollisionLayer = Walker ? 0u : 1u << 3;
         CollisionMask = 0;
         var model = CharacterModels.Instantiate(ModelIndex, street: true);
         AddChild(model);
         _rig = new HumanoidRig(model);
-        _rig.Play(HumanoidRig.Talk, phase: AnimationPhase);
+        _rig.Play(Walker ? HumanoidRig.Idle : HumanoidRig.Talk, phase: AnimationPhase);
         _rig.GroundShoes(ModelIndex);
         _t = AnimationPhase * 5f;
     }
 
+    /// <summary>Marche jusqu'à <paramref name="target"/> (au sol), en suivant le relief.</summary>
+    internal Task WalkTo(Vector3 target, float speed, float timeout)
+    {
+        _walkDone?.TrySetResult(false);
+        _walkTo = target; _walkSpeed = speed; _walkTimeout = timeout;
+        _walkDone = new TaskCompletionSource<bool>();
+        _rig?.Play(HumanoidRig.Walk, speed: speed / 1.3f);
+        return _walkDone.Task;
+    }
+
+    internal void PlayIdle() => _rig?.Play(HumanoidRig.Idle);
+
+    private void StepWalk(float dt)
+    {
+        Vector3 to = _walkTo.Value - GlobalPosition; to.Y = 0;
+        _walkTimeout -= dt;
+        if (to.Length() < 0.12f || _walkTimeout <= 0f)
+        {
+            _walkTo = null;
+            _rig?.Play(HumanoidRig.Idle);
+            _walkDone?.TrySetResult(true);
+            return;
+        }
+        Vector3 step = to.Normalized() * Mathf.Min(to.Length(), _walkSpeed * dt);
+        Vector3 p = GlobalPosition + step;
+        p.Y = World.CityBuilder.Instance?.Map.Height(p.X, p.Z) ?? p.Y;
+        GlobalPosition = p;
+        Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, Mathf.Atan2(to.X, to.Z), Mathf.Min(1f, dt * 8f)), 0);
+    }
+
     public override void _Process(double delta)
     {
+        if (_walkTo.HasValue) StepWalk((float)delta);
         if (!CharacterModels.IsNearCamera(this)) return;
         _rig.Skeleton.ResetBonePoses();
         _rig.Anim.Advance(delta);

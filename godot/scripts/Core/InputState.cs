@@ -23,12 +23,14 @@ public static class InputState
 
     /// <summary>Bloque les commandes (dialogue ouvert, pause, écran titre).</summary>
     public static bool Locked;
+    /// <summary>Pendant que le passager monte / descend : le pilote garde les freins serrés.</summary>
+    public static bool HoldBrake;
 
     public static void Poll()
     {
         if (Locked)
         {
-            Steer = 0; Throttle = 0; FrontBrake = 0; RearBrake = 0;
+            Steer = 0; Throttle = 0; FrontBrake = HoldBrake ? 1f : 0f; RearBrake = HoldBrake ? 1f : 0f;
             return;
         }
 
