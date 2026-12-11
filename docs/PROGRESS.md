@@ -40,4 +40,14 @@
 - `Vehicle/MotoFx.cs` : phare la nuit/pluie/coupure, feu arrière (stop au freinage), poussière de latérite sur route sèche, fumée d'échappement.
 - `Core/Lines.cs` : toutes les répliques des PNJ en argot camfranglais + pidgin (interface en français).
 - Message de chute « bordure » corrigé (choc générique) ; réplique du benskineur après un choc corrigée.
-- Captures : docs/captures/effets. À reprendre : poussière en carrés (texture ronde à faire), différence coupure/normal peu visible de près, vue aérienne nocturne trop claire (brouillard).
+- Captures : docs/captures/effets (11 nuit, 12 coupure, 13 pluie, 14 poussière, 15 quartier de nuit, 16 quartier en coupure).
+
+### Passe 2 (22h) — corrections
+- Lampadaires sur **toutes** les rues goudronnées (181, contre 140) ; les pistes en latérite restent sans éclairage, comme en vrai.
+- Halo orangé au sol sous chaque lampadaire (disque additif en MultiMesh, 1 draw call) ; 8 vraies lumières recyclées (portée 18 m).
+- Coupure plus lisible : deux clignotements puis le noir, lumière ambiante −55 %, la lueur orangée de la ville disparaît du brouillard ; retour progressif du courant (~1 s).
+- Fenêtres de boutiques plus grandes et plus contrastées (presque éteintes en coupure, sauf groupes électrogènes qui vacillent).
+- Poussière et fumée : bouffées rondes floues avec rotation aléatoire (fini les carrés).
+- Bug corrigé : l'ambiance ne se mettait pas à jour pendant la pause (le ciel restait sur l'heure précédente) ; `Atmosphere` tourne maintenant en `ProcessMode.Always`, ses minuteries s'arrêtent en pause.
+- `FogScale` : brouillard réduit pour les vues aériennes (et la grande carte plus tard).
+- Limites : de près dans la rue du marché, l'écart nuit/coupure reste modéré (peu de lampadaires dans le champ) ; non testé sur téléphone ; coût GPU des 8 lumières à mesurer sur Android.

@@ -51,18 +51,31 @@ public partial class MotoFx : Node3D
         AddChild(_smoke);
     }
 
+    private static GradientTexture2D _puff;
+    /// <summary>Disque flou (bouffée de poussière / fumée) au lieu d'un carré.</summary>
+    private static GradientTexture2D SoftPuff()
+    {
+        if (_puff != null) return _puff;
+        var g = new Gradient();
+        g.SetColor(0, new Color(1f, 1f, 1f, 1f));
+        g.SetColor(1, new Color(1f, 1f, 1f, 0f));
+        g.AddPoint(0.45f, new Color(1f, 1f, 1f, 0.7f));
+        return _puff = new GradientTexture2D { Width = 64, Height = 64, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Gradient = g };
+    }
+
     private static CpuParticles3D Puffs(string name, int amount, float life, Color col, float size, float grow)
     {
         var mat = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             VertexColorUseAsAlbedo = true, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
+            AlbedoTexture = SoftPuff(), DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
         };
         var p = new CpuParticles3D
         {
             Name = name, Amount = amount, Lifetime = life, LocalCoords = false, Emitting = false,
             Mesh = new QuadMesh { Size = new Vector2(size, size) * 2f, Material = mat },
-            Spread = 25f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Spread = 25f, AngleMin = -180f, AngleMax = 180f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             ScaleAmountCurve = new Curve(),
         };
         p.ScaleAmountCurve.AddPoint(new Vector2(0f, 1f));

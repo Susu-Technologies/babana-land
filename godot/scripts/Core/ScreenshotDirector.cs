@@ -207,6 +207,7 @@ public partial class ScreenshotDirector : Node
             var env = GetTree().CurrentScene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment;
             float fog = env?.FogDensity ?? 0f;
             if (env != null) env.FogDensity = 0.0007f;
+            if (Atmosphere.Instance != null) Atmosphere.Instance.FogScale = 0.15f;
             city.SetOverview(true);
             float hc = map.Height(0, 0);
             cam = WorldCamera(new Vector3(-70f, hc + 700f, 170f), new Vector3(0f, hc, -10f), 48f);
@@ -223,6 +224,7 @@ public partial class ScreenshotDirector : Node
             cam.QueueFree();
             city.SetOverview(false);
             if (env != null) env.FogDensity = fog;
+            if (Atmosphere.Instance != null) Atmosphere.Instance.FogScale = 1f;
             _gm.Hud.Visible = true;
 
             // 4) Montée sur trottoir (vraie bordure d'un axe principal), 14 km/h
@@ -379,6 +381,7 @@ public partial class ScreenshotDirector : Node
             UseGameCamera();
             _throttleTargetKmh = 18f; await Physics(2.5f); _throttleTargetKmh = -1f;
             await Shot("11_nuit");
+            GD.Print($"[fx] nuit={atm.Night:0.00} coupure={atm.Blackout:0.00}");
             // 2) coupure de courant, même endroit
             atm.ForcePower(false);
             await Physics(0.6f);
@@ -408,11 +411,18 @@ public partial class ScreenshotDirector : Node
 
             // 5) vue aérienne du quartier la nuit
             atm.ForceHour(21f);
+            atm.FogScale = 0.15f;
+            city.SetOverview(true);
             _gm.Hud.Visible = false;
             Vector3 mk = city.Landmarks.TryGetValue("Marché Mvog-Mbi", out var mkt) ? mkt : Vector3.Zero;
             cam = WorldCamera(mk + new Vector3(-90f, 110f, 130f), mk + new Vector3(10f, 0, -10f), 50f);
             cam.Far = 3000f;
             await Physics(0.3f);
+            {
+                var e = GetTree().CurrentScene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment;
+                var sn = GetTree().CurrentScene.GetNodeOrNull<DirectionalLight3D>("Sun");
+                GD.Print($"[fx] aérien nuit={atm.Night:0.00} fog={e?.FogDensity} fogcol={e?.FogLightColor} amb={e?.AmbientLightEnergy} sun={sn?.LightEnergy} rot={sn?.RotationDegrees} glow={e?.GlowEnabled} camenv={cam.Environment} worlds={GetViewport().World3D.Environment == e}");
+            }
             await Shot("15_quartier_nuit");
             atm.ForcePower(false);
             await Physics(0.3f);

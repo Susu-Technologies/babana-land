@@ -17,7 +17,7 @@ namespace BananaLand.World;
 /// </summary>
 public partial class Atmosphere : Node3D
 {
-    [Export] public int RealLights = 6;
+    [Export] public int RealLights = 8;
     [Export] public float LampSpacing = 34f;
     [Export] public int MaxWindows = 420;
     [Export] public float GeneratorShare = 0.22f;   // part des commerces qui ont un groupe électrogène
@@ -29,6 +29,10 @@ public partial class Atmosphere : Node3D
     public float Wetness { get; private set; }       // 0 sec .. 1 trempé
     public float Night { get; private set; }         // 0 plein jour .. 1 nuit noire
     public bool OnLaterite { get; private set; }
+    /// <summary>Multiplie la densité du brouillard (vues aériennes : 0,15).</summary>
+    public float FogScale = 1f;
+    /// <summary>0 = courant présent, 1 = coupure complète (transition de ~1 s, avec clignotement à la coupure).</summary>
+    public float Blackout { get; private set; }
 
     public event Action<bool> PowerChanged;           // true = retour du courant
     public event Action<bool> RainChanged;            // true = début de pluie
@@ -44,6 +48,7 @@ public partial class Atmosphere : Node3D
     private readonly List<Vector3> _lamps = new();
     private readonly List<OmniLight3D> _lights = new();
     private ShaderMaterial _bulbMat, _gridWinMat, _genWinMat;
+    private StandardMaterial3D _poolMat;
     private CpuParticles3D _rain;
     private AudioStreamPlayer _ambience;
     private AudioStreamGeneratorPlayback _playback;
@@ -52,6 +57,7 @@ public partial class Atmosphere : Node3D
 
     private float _cutTimer = 80f, _cutLeft, _rainTimer = 45f, _rainLeft, _lightScan, _surfaceScan, _flicker;
     private float _forcedHour = -1f;
+    private float _cutAge;
 
     // ------------------------------------------------------------------ couleurs du ciel par heure
     private readonly struct Key
@@ -85,6 +91,7 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
     public void Setup(CityBuilder city, MotoController moto, DirectionalLight3D sun, WorldEnvironment world)
     {
         Instance = this;
+        ProcessMode = ProcessModeEnum.Always;
         _city = city; _map = city.Map; _moto = moto; _sun = sun;
         _env = world?.Environment;
         _sky = (_env?.Sky?.SkyMaterial) as ProceduralSkyMaterial;
@@ -108,7 +115,7 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
         float radius = _city.ActiveRadius + 60f;
         foreach (var e in _map.Edges)
         {
-            if (!e.Paved || !(e.Major || e.Width >= 6f)) continue;
+            if (!e.Paved) continue;   // toutes les rues goudronnées (les pistes en latérite restent sans éclairage)
             for (float s = LampSpacing * 0.5f; s < e.Length; s += LampSpacing)
             {
                 Vector2 p = e.PointAt(s);
@@ -124,7 +131,7 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
         var pole = new CylinderMesh { TopRadius = 0.06f, BottomRadius = 0.09f, Height = 6f, RadialSegments = 5, Rings = 1 };
         pole.Material = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.34f, 0.33f), Roughness = 0.8f };
         var poles = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = pole, InstanceCount = _lamps.Count };
-        var head = new BoxMesh { Size = new Vector3(0.5f, 0.14f, 0.28f) };
+        var head = new BoxMesh { Size = new Vector3(0.6f, 0.16f, 0.32f) };
         head.Material = _bulbMat;
         var heads = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = head, InstanceCount = _lamps.Count };
         for (int i = 0; i < _lamps.Count; i++)
@@ -134,6 +141,26 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
             heads.SetInstanceColor(i, new Color(1f, 0.78f, 0.45f));
         }
         AddChild(new MultiMeshInstance3D { Multimesh = poles, Name = "LampPoles", VisibilityRangeEnd = 260f });
+
+        // halo au sol sous chaque lampadaire : disque additif (visible même loin des 8 vraies lumières)
+        var poolTex = new GradientTexture2D { Width = 64, Height = 64, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Gradient = new Gradient() };
+        poolTex.Gradient.SetColor(0, new Color(1f, 1f, 1f, 1f));
+        poolTex.Gradient.SetColor(1, new Color(1f, 1f, 1f, 0f));
+        _poolMat = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = poolTex, AlbedoColor = new Color(1f, 0.7f, 0.38f, 0f),
+            DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+        };
+        var pool = new PlaneMesh { Size = new Vector2(11f, 11f), Material = _poolMat };
+        var pools = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = pool, InstanceCount = _lamps.Count };
+        for (int i = 0; i < _lamps.Count; i++)
+        {
+            Vector3 n = _map.Normal(_lamps[i].X, _lamps[i].Z);
+            var b = new Basis(new Quaternion(Vector3.Up, n.Normalized()));
+            pools.SetInstanceTransform(i, new Transform3D(b, _lamps[i] + Vector3.Up * 0.12f));
+        }
+        AddChild(new MultiMeshInstance3D { Multimesh = pools, Name = "LampPools", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 200f });
         AddChild(new MultiMeshInstance3D { Multimesh = heads, Name = "LampHeads", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
         for (int i = 0; i < RealLights; i++)
@@ -188,7 +215,7 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
 
     private static MultiMeshInstance3D MakeWindows(List<(Transform3D xf, Color c)> items, Material mat, string name)
     {
-        var quad = new QuadMesh { Size = new Vector2(1f, 1.1f), Material = mat };
+        var quad = new QuadMesh { Size = new Vector2(1f, 1.4f), Material = mat };
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = quad, InstanceCount = items.Count };
         for (int i = 0; i < items.Count; i++) { mm.SetInstanceTransform(i, items[i].xf); mm.SetInstanceColor(i, items[i].c); }
         return new MultiMeshInstance3D { Multimesh = mm, Name = name, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 220f };
@@ -226,13 +253,16 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
 
     // ------------------------------------------------------------------ commandes (tests, captures)
     public void ForceHour(float h) => _forcedHour = h;
-    public void ForcePower(bool on) { if (on != PowerOn) SetPower(on); _cutLeft = on ? 0f : 9999f; _cutTimer = on ? 9999f : _cutTimer; }
+    public void ForcePower(bool on) { if (on != PowerOn) SetPower(on); if (!on) _cutAge = 1f; else Blackout = 0f; _cutLeft = on ? 0f : 9999f; _cutTimer = on ? 9999f : _cutTimer; }
     public void ForceRain(bool on, float wetness = -1f) { if (on != Raining) SetRain(on); _rainLeft = on ? 9999f : 0f; _rainTimer = 9999f; if (wetness >= 0f) Wetness = wetness; }
 
     // ------------------------------------------------------------------ boucle
     public override void _Process(double delta)
     {
         float dt = (float)delta;
+        // toujours rafraîchi (y compris en pause) pour que le ciel suive l'heure ; les minuteries, elles, s'arrêtent
+        bool paused = GetTree().Paused;
+        if (paused) dt = 0f;
         float hour = _forcedHour >= 0f ? _forcedHour : (GameManager.Instance?.Hour ?? 12f) % 24f;
         UpdateEvents(dt);
         UpdateSky(hour);
@@ -289,9 +319,12 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
         }
         if (_env != null)
         {
-            _env.AmbientLightEnergy = amb * (1f - 0.25f * r);
-            _env.FogLightColor = hor.Lerp(new Color(0.6f, 0.62f, 0.66f), 0.4f) * (0.3f + 0.7f * (1f - Night));
-            _env.FogDensity = _baseFog * (1f + 3.5f * r) * (1f + 0.6f * Night);
+            // coupure la nuit : plus de halo orangé de la ville, le quartier tombe dans le noir
+            float bo = Blackout * Night;
+            _env.AmbientLightEnergy = amb * (1f - 0.25f * r) * (1f - 0.55f * bo);
+            Color cityGlow = new Color(0.30f, 0.20f, 0.12f) * Night * (1f - Blackout);
+            _env.FogLightColor = (hor.Lerp(new Color(0.6f, 0.62f, 0.66f), 0.4f) * (0.3f + 0.7f * (1f - Night)) + cityGlow) * (1f - 0.5f * bo);
+            _env.FogDensity = _baseFog * FogScale * (1f + 3.5f * r) * (1f + 0.6f * Night);
         }
         if (_sun != null)
         {
@@ -309,13 +342,18 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
     {
         _flicker += dt;
         float lit = Mathf.SmoothStep(0.25f, 0.7f, Night);
-        float grid = PowerOn ? lit : 0f;
+        // à la coupure : deux clignotements puis le noir ; au retour : les ampoules remontent doucement
+        if (!PowerOn) _cutAge += dt; else _cutAge = 0f;
+        float target = PowerOn ? 0f : (_cutAge < 0.15f || (_cutAge > 0.3f && _cutAge < 0.42f)) ? 1f : (_cutAge < 0.3f ? 0.3f : 1f);
+        Blackout = PowerOn ? Mathf.MoveToward(Blackout, 0f, dt * 0.8f) : target;
+        float grid = lit * (1f - Blackout);
         // les groupes électrogènes vacillent un peu
         float genFlick = PowerOn ? 1f : 0.85f + 0.15f * Mathf.Sin(_flicker * 23f) * Mathf.Sin(_flicker * 7.3f);
 
-        _bulbMat.SetShaderParameter("energy", 0.25f + 3.2f * grid);
-        _gridWinMat.SetShaderParameter("energy", 0.18f + 2.0f * grid);
-        _genWinMat.SetShaderParameter("energy", 0.18f + 2.0f * lit * genFlick);
+        _bulbMat.SetShaderParameter("energy", 0.15f + 4.5f * grid);
+        _gridWinMat.SetShaderParameter("energy", 0.06f + 2.6f * grid);
+        _genWinMat.SetShaderParameter("energy", 0.06f + 2.6f * lit * genFlick);
+        _poolMat.AlbedoColor = new Color(1f, 0.7f, 0.38f, 0.55f * grid);
 
         _lightScan -= dt;
         if (_lightScan <= 0f && _lamps.Count > 0)
@@ -329,7 +367,7 @@ void fragment() { ALBEDO = COLOR.rgb * tint.rgb * energy; }
             for (int k = 0; k < _lights.Count; k++)
                 if (k < order.Count) _lights[k].GlobalPosition = _lamps[order[k].i] + Vector3.Up * 5.8f;
         }
-        foreach (var l in _lights) l.LightEnergy = 1.6f * grid;
+        foreach (var l in _lights) { l.LightEnergy = 2.6f * grid; l.OmniRange = 18f; }
     }
 
     private void UpdateRain(float dt)
