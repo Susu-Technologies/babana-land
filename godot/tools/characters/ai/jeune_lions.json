@@ -1,0 +1,13 @@
+{
+ "name": "jeune_lions",
+ "src": "/workspace/work/newchars/raw/tsr_c6.glb",
+ "up": "+X",
+ "concept": "../concepts/rgba_c6_jeune_lions.png",
+ "concept_back": "../concepts/rgba_b6_jeune_lions.png",
+ "template": "../../../assets/models/characters/banana/m1.glb",
+ "out": "../../../assets/models/characters/ai/jeune_lions.glb",
+ "tris": 10000,
+ "tex": 1024,
+ "eye_frac": 0.115,
+ "head_side_skin": true
+}

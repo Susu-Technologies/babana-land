@@ -5,15 +5,45 @@ namespace BananaLand.Characters;
 
 internal static class CharacterModels
 {
-    private static readonly string[] Names = { "f1", "m1", "f2", "m2", "f3" };
+    // Acteurs générés par IA (concept -> TripoSR -> Blender, voir tools/characters/AI_PIPELINE.md),
+    // même squelette UE et mêmes 8 animations UAL1 que les anciens chibis de banana/.
+    // Modèles fidèles à docs/da/02_personnages.jpg. L'indice 1 (benskineur) est le pilote (Moto.tscn), l'indice 2 le passager par défaut.
+    private static readonly string[] Names =
+        { "etudiante", "benskineur", "bayam_sellam", "fonctionnaire", "mama_bebe", "jeune_lions", "vieux_papa" };
     private static readonly PackedScene[] Scenes = new PackedScene[Names.Length];
     private static readonly Vector3[][] Soles = new Vector3[Names.Length * 2][];
 
     internal static int Count => Names.Length;
 
+    /// <summary>Le benskineur (1) est réservé au pilote ; clients, passagers et piétons tirent dans les six autres.</summary>
+    internal const int Pilot = 1;
+    internal static readonly int[] Townsfolk = { 0, 2, 3, 4, 5, 6 };
+    internal static string PathOf(int index) => $"res://assets/models/characters/ai/{Names[index]}.glb";
+
+    internal static bool Exists(int index) => ResourceLoader.Exists(PathOf(index));
+
+    /// <summary>Indice réellement chargeable : si le GLB d'un acteur manque (génération ratée), on retombe
+    /// sur le benskineur (1) puis sur le premier modèle présent, sans NullReference.</summary>
+    internal static int Resolve(int index)
+    {
+        index = Mathf.PosMod(index, Names.Length);
+        if (Exists(index)) return index;
+        if (Exists(1)) return 1;
+        for (int i = 0; i < Names.Length; i++) if (Exists(i)) return i;
+        return index;
+    }
+
     internal static Node3D Instantiate(int index, bool street = false)
     {
-        Scenes[index] ??= GD.Load<PackedScene>($"res://assets/models/characters/banana/{Names[index]}.glb");
+        int wanted = index;
+        index = Resolve(index);
+        if (index != wanted) GD.PushWarning($"[characters] {PathOf(wanted)} absent, repli sur {Names[index]}");
+        Scenes[index] ??= GD.Load<PackedScene>(PathOf(index));
+        if (Scenes[index] == null)
+        {
+            GD.PushError($"[characters] impossible de charger {PathOf(index)}");
+            return new Node3D { Name = "Model" };
+        }
         var model = Scenes[index].Instantiate<Node3D>();
         model.Name = "Model";
         // Les GLB regardent vers +Z, comme la moto et les trajectoires des piétons.
@@ -39,8 +69,11 @@ internal static class CharacterModels
         int index = modelIndex * 2 + (side == "l" ? 0 : 1);
         if (Soles[index] != null) return Soles[index];
 
-        var shoe = (MeshInstance3D)model.FindChild("Shoe_" + side, owned: false);
-        var mesh = (ArrayMesh)shoe.Mesh;
+        modelIndex = Resolve(modelIndex);
+        index = modelIndex * 2 + (side == "l" ? 0 : 1);
+        if (Soles[index] != null) return Soles[index];
+        if (model.FindChild("Shoe_" + side, owned: false) is not MeshInstance3D { Mesh: ArrayMesh mesh })
+            return Soles[index] = System.Array.Empty<Vector3>();
         Aabb bounds = mesh.GetAabb();
         var points = new Vector3?[8];
         for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)

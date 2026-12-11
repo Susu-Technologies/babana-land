@@ -1,0 +1,15 @@
+{
+ "name": "bayam_sellam",
+ "src": "/workspace/work/newchars/raw/tsr_c2.glb",
+ "up": "+X",
+ "concept": "../concepts/rgba_c2_bayam_sellam.png",
+ "concept_back": "../concepts/rgba_b2_bayam_sellam.png",
+ "template": "../../../assets/models/characters/banana/f1.glb",
+ "out": "../../../assets/models/characters/ai/bayam_sellam.glb",
+ "tris": 10000,
+ "tex": 1024,
+ "height": 1.95,
+ "_note": "hauteur totale bassine comprise (corps ≈ 1,62 m, bassine ≈ 0,33 m)",
+ "eye_frac": 0.235,
+ "head_side_skin": true
+}

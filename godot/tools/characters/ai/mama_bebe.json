@@ -1,0 +1,13 @@
+{
+ "name": "mama_bebe",
+ "src": "/workspace/work/newchars/raw/tsr_c5.glb",
+ "up": "+X",
+ "concept": "../concepts/rgba_c5_mama_bebe.png",
+ "concept_back": "../concepts/rgba_b5_mama_bebe.png",
+ "template": "../../../assets/models/characters/banana/f1.glb",
+ "out": "../../../assets/models/characters/ai/mama_bebe.glb",
+ "tris": 10000,
+ "tex": 1024,
+ "eye_frac": 0.115,
+ "head_side_skin": true
+}

@@ -9,7 +9,7 @@ public partial class SeatedCharacter : Node3D
 
     [ExportGroup("Pose")]
     [Export] public HandPose Hands = HandPose.Handlebar;
-    [Export(PropertyHint.Range, "0,4,1")] public int ModelIndex;
+    [Export(PropertyHint.Range, "0,6,1")] public int ModelIndex;
     [Export] public float TorsoLeanDeg = 52f;
     [Export] public Vector3 PegContact = new(0.244f, -0.578f, 0.008f);
 

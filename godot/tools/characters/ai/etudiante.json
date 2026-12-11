@@ -1,0 +1,13 @@
+{
+ "name": "etudiante",
+ "src": "/workspace/work/newchars/raw/tsr_c3.glb",
+ "up": "+X",
+ "concept": "../concepts/rgba_c3_etudiante.png",
+ "concept_back": "../concepts/rgba_b3_etudiante.png",
+ "template": "../../../assets/models/characters/banana/f1.glb",
+ "out": "../../../assets/models/characters/ai/etudiante.glb",
+ "tris": 10000,
+ "tex": 1024,
+ "eye_frac": 0.185,
+ "head_side_skin": true
+}

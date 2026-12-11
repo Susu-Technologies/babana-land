@@ -10,8 +10,8 @@ A=assets/models
 mkdir -p $A/characters $A/vehicles/Textures $A/buildings/Textures $A/props/Textures assets/audio
 
 # ---------- Grab3D (CC0 1.0) : liens directs
-curl -fL -A "$UA" -o $A/characters/man_tshirt.glb     https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb
-curl -fL -A "$UA" -o $A/characters/woman_business.glb https://grab3d.com/dl/business-woman-rigged/business-woman-rigged.glb
+# (les personnages Grab3D man_tshirt / woman_business ne sont plus utilisés depuis le 2026-12-10 :
+#  acteurs IA de tools/characters/AI_PIPELINE.md, fidèles à docs/da/02_personnages.jpg)
 curl -fL -A "$UA" -o $A/vehicles/motorcycle.glb       https://grab3d.com/dl/motorcycle/motorcycle-light.glb
 
 # ---------- Kenney (CC0 1.0) : la page donne un identifiant, /download-link/<id> renvoie un lien signé

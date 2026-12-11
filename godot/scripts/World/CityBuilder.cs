@@ -1143,7 +1143,7 @@ public partial class CityBuilder : Node3D
     }
 
     // ------------------------------------------------------------------ personnages
-    internal int NextCharacterIndex() => _characterRng.Next(CharacterModels.Count);
+    internal int NextCharacterIndex() => CharacterModels.Townsfolk[_characterRng.Next(CharacterModels.Townsfolk.Length)];
     internal float NextCharacterPhase() => (float)_characterRng.NextDouble();
 
     private void SpawnPedestrians()
@@ -1184,7 +1184,7 @@ public partial class CityBuilder : Node3D
 
     private void SpawnSidewalkGroup(int group, Vector3 center, float yaw)
     {
-        var models = Enumerable.Range(0, CharacterModels.Count).ToList();
+        var models = CharacterModels.Townsfolk.ToList();
         for (int i = 0; i < 3; i++)
         {
             int choice = _characterRng.Next(models.Count);
