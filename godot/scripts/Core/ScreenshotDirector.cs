@@ -163,6 +163,7 @@ public partial class ScreenshotDirector : Node
     // ------------------------------------------------------------------ scénario
     private async Task Run()
     {
+        if (OS.GetCmdlineUserArgs().Contains("--fx")) { await RunFx(); return; }
         try
         {
             await Physics(1.0f);
@@ -348,6 +349,75 @@ public partial class ScreenshotDirector : Node
                 await Shot("10_client_sur_le_trottoir");
                 cam.QueueFree();
             }
+        }
+        catch (Exception e)
+        {
+            GD.PushError("[screenshots] " + e);
+            GetTree().Quit(1);
+            return;
+        }
+        GD.Print("[screenshots] terminé");
+        GetTree().Quit();
+    }
+
+    // ------------------------------------------------------------------ effets : nuit, coupure, pluie, poussière
+    private async Task RunFx()
+    {
+        try
+        {
+            await Physics(1.0f);
+            StartRide();
+            var atm = Atmosphere.Instance;
+            var city = _gm.City;
+            Transform3D startXf = city.StartTransform;
+            float startYaw = Mathf.Atan2(startXf.Basis.Z.X, startXf.Basis.Z.Z);
+
+            // 1) nuit, courant présent
+            atm.ForceHour(20.4f); atm.ForcePower(true); atm.ForceRain(false, 0f);
+            Teleport(startXf.Origin, startYaw, 0f);
+            await Physics(1.0f);
+            UseGameCamera();
+            _throttleTargetKmh = 18f; await Physics(2.5f); _throttleTargetKmh = -1f;
+            await Shot("11_nuit");
+            // 2) coupure de courant, même endroit
+            atm.ForcePower(false);
+            await Physics(0.6f);
+            await Shot("12_coupure");
+            atm.ForcePower(true);
+
+            // 3) pluie l'après-midi
+            atm.ForceHour(15.5f); atm.ForceRain(true, 1f);
+            Teleport(startXf.Origin, startYaw, 0f);
+            await Physics(1.0f);
+            UseGameCamera();
+            _throttleTargetKmh = 18f; await Physics(2.5f); _throttleTargetKmh = -1f;
+            await Shot("13_pluie");
+            atm.ForceRain(false, 0f);
+
+            // 4) poussière de latérite, route sèche, vue de côté
+            atm.ForceHour(16.5f);
+            var hill = TestSpots.Hill(city, 40f, pavedOnly: false);
+            Teleport(hill.bottom, hill.yawUp, 22f);
+            UseGameCamera();
+            _throttleTargetKmh = 30f; await Physics(2.2f);
+            var cam = TempCamera(new Vector3(3.2f, 1.4f, -2.5f), new Vector3(0f, 0.6f, -1.2f), 50f);
+            await Physics(0.3f);
+            await Shot("14_poussiere");
+            cam.QueueFree();
+            _throttleTargetKmh = -1f;
+
+            // 5) vue aérienne du quartier la nuit
+            atm.ForceHour(21f);
+            _gm.Hud.Visible = false;
+            Vector3 mk = city.Landmarks.TryGetValue("Marché Mvog-Mbi", out var mkt) ? mkt : Vector3.Zero;
+            cam = WorldCamera(mk + new Vector3(-90f, 110f, 130f), mk + new Vector3(10f, 0, -10f), 50f);
+            cam.Far = 3000f;
+            await Physics(0.3f);
+            await Shot("15_quartier_nuit");
+            atm.ForcePower(false);
+            await Physics(0.3f);
+            await Shot("16_quartier_coupure");
+            cam.QueueFree();
         }
         catch (Exception e)
         {

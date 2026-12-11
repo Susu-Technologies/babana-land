@@ -15,3 +15,6 @@
 
 ## 2026-12-10 : direction artistique « famille Ndokoti Run / Mboa »
 Steve juge le design pas au niveau des jeux camerounais récents (Ndokoti Run, Le Responsable Mboa, 419 Rush). Décision : même famille de style (low-poly chaud, UI crème à gros contours et ombre décalée, avatars dessinés, argot), avec palette et assets propres. Les vraies rues restent, rendues en diorama stylé. Détails : docs/da/README.md.
+
+## 2026-12-10 — Langage des PNJ
+Steve : « Pidgin ou argot ». Les PNJ parlent un mélange d'argot de Yaoundé (camfranglais) et de pidgin ; l'interface reste en français. Pas de sélecteur de langue pour l'instant.

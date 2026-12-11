@@ -22,8 +22,8 @@ public partial class Pedestrian : CharacterBody3D
     private float _turnPause;
     private string _clip;
 
-    private static readonly string[] Hit = { "Ndem ! Tu m'as cogné !", "Regarde devant toi !", "Benskineur sans permis !", "Tu es aveugle ou quoi ?" };
-    private static readonly string[] Close = { "Doucement !", "Tu es fou ou quoi ?", "Ndem !", "Eh ! Tu vas tuer quelqu'un !" };
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Hit = Core.Lines.All("ped_hit");
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Close = Core.Lines.All("ped_close");
 
     public override void _Ready()
     {

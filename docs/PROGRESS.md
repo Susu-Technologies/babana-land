@@ -32,3 +32,12 @@
 - Logique du prototype web portée : clients et marchandage, essence, garage, crevaisons, 8 objectifs, journée 6h-20h, minicarte tournante + grande carte, flèche GPS, joystick + GAZ/FREIN/AR/KLAXON, clavier.
 - **Assets CC0** (licences vérifiées, `godot/assets/CREDITS.md`) : personnages riggés et moto Grab3D, voitures, bâtiments, parasols et sons Kenney ; script `godot/tools/fetch_assets.sh`.
 - **Validé** : compilation `dotnet build` et `godot --headless --build-solutions` sans erreur ni avertissement, import des assets, démarrage de la scène, banc d'essai `--autotest` (repos stable, 0→43 km/h en 4 s, freinage ≈ 0,78 g, trottoir 20 km/h = −6 km/h et « Ma colonne ! », chute à 32-45 km/h, dos-d'âne 40 km/h = « Mon dos ! »). **Non validé** : rendu visuel (pas d'écran), export APK et test sur téléphone.
+
+## 2026-12-10 (soir) — Effets et langage des PNJ
+- `World/Atmosphere.cs` : cycle jour/nuit (ciel, soleil/lune, brouillard), 140 lampadaires (MultiMesh + 6 vraies lumières recyclées), 338 boutiques éclairées dont ~22 % avec groupe électrogène.
+- Coupures de courant la nuit (25–60 s, toutes les 70–160 s) : lampadaires et boutiques s'éteignent, les groupes restent allumés en vacillant, bruit de groupe électrogène ; piétons et passager réagissent.
+- Pluie aléatoire : gouttes, ciel gris, son ; la route se mouille et l'adhérence baisse (−42 % sur latérite, −20 % sur goudron).
+- `Vehicle/MotoFx.cs` : phare la nuit/pluie/coupure, feu arrière (stop au freinage), poussière de latérite sur route sèche, fumée d'échappement.
+- `Core/Lines.cs` : toutes les répliques des PNJ en argot camfranglais + pidgin (interface en français).
+- Message de chute « bordure » corrigé (choc générique) ; réplique du benskineur après un choc corrigée.
+- Captures : docs/captures/effets. À reprendre : poussière en carrés (texture ronde à faire), différence coupure/normal peu visible de près, vue aérienne nocturne trop claire (brouillard).

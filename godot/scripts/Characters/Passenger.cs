@@ -32,11 +32,11 @@ public partial class Passenger : SeatedCharacter
     private float _speedingTime;
     private float _joltWindow;
 
-    private static readonly string[] Soft = { "Doucement !", "Doucement chauffeur !", "Eh ! Regarde la route !", "Tu veux me casser ?" };
-    private static readonly string[] Hard = { "Aïe ! Mon dos !", "Eh Jésus ! Mon dos !", "Tu me tues là !", "Ma colonne !" };
-    private static readonly string[] Brake = { "Tu freines comme ça ?", "Eh ! J'ai failli tomber !", "Doucement avec le frein !" };
-    private static readonly string[] Lateral = { "On va tomber !", "Pas si penché !", "Tu te prends pour Valentino ?" };
-    private static readonly string[] Fast = { "Ralentis un peu !", "On n'est pas pressés à ce point !", "Tu veux nous tuer ?" };
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Soft = Core.Lines.All("passenger_soft");
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Hard = Core.Lines.All("passenger_hard");
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Brake = Core.Lines.All("passenger_brake");
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Lateral = Core.Lines.All("passenger_lean");
+    private static readonly System.Collections.Generic.IReadOnlyList<string> Fast = Core.Lines.All("passenger_fast");
 
     public override void _Ready()
     {

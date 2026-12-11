@@ -440,7 +440,7 @@ public partial class MotoController : RigidBody3D
         if (w.IsFront && kmh > 22f && strength > 2.8f)
         {
             float p = Mathf.Clamp((kmh - 22f) / 25f * (strength / 4f) + (Mathf.Abs(_steerSmoothed) > 0.5f ? 0.2f : 0f), 0f, 0.85f);
-            if (Rng.Chance(p)) Fall("💥 Trop vite sur la bordure : tu es tombé !");
+            if (Rng.Chance(p)) Fall("💥 Choc trop violent (bosse, trou ou bordure) : tu es tombé !");
         }
     }
 

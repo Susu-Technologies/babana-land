@@ -95,12 +95,50 @@ public partial class GameManager : Node
 
         // Les clients et la ville sont prêts après la première frame
         CallDeferred(MethodName.SpawnInitialClients);
+        CallDeferred(MethodName.SetupAtmosphere);
         if (OS.GetCmdlineUserArgs().Contains("--autotest"))
             CallDeferred(Node.MethodName.AddChild, new AutoTest { Name = "AutoTest" });
         else if (OS.GetCmdlineUserArgs().Contains("--screenshots"))
             CallDeferred(Node.MethodName.AddChild, new ScreenshotDirector { Name = "ScreenshotDirector" });
         else
             Hud.ShowTitle(() => Hud.Toast("Objectif : " + _objectives[0].label));
+    }
+
+    private void SetupAtmosphere()
+    {
+        var atm = new Atmosphere { Name = "Atmosphere" };
+        GetTree().CurrentScene.AddChild(atm);
+        atm.Setup(City, Moto, _sun, GetTree().CurrentScene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment"));
+        Moto.AddChild(new MotoFx { Name = "Fx" });
+        atm.PowerChanged += on =>
+        {
+            Hud.Toast(Lines.Pick(on ? "toast_back" : "toast_cut"));
+            ShoutNearby(on ? "ped_back" : "ped_cut");
+            if (!on && Ride != null && Rng.Chance(0.6f))
+                GetTree().CreateTimer(1.6).Timeout += () => { if (Ride != null) SpeechBubble.Say(Moto.PassengerNode, Lines.Pick("passenger_dark"), SpeechBubble.Neutral, 2.6f); };
+        };
+        atm.RainChanged += on =>
+        {
+            Hud.Toast(Lines.Pick(on ? "toast_rain" : "toast_dry"));
+            if (!on) return;
+            ShoutNearby("ped_rain");
+            if (Ride != null) GetTree().CreateTimer(2.2).Timeout += () => { if (Ride != null) SpeechBubble.Say(Moto.PassengerNode, Lines.Pick("passenger_rain"), SpeechBubble.Angry, 2.6f); };
+        };
+    }
+
+    /// <summary>Les deux piétons les plus proches réagissent (coupure, pluie…).</summary>
+    private void ShoutNearby(string key)
+    {
+        var near = GetTree().GetNodesInGroup("pedestrian").OfType<Node3D>()
+            .Where(p => p.GlobalPosition.DistanceTo(Moto.GlobalPosition) < 40f)
+            .OrderBy(p => p.GlobalPosition.DistanceTo(Moto.GlobalPosition)).Take(2).ToList();
+        float delay = 0.3f;
+        foreach (var p in near)
+        {
+            var who = p;
+            GetTree().CreateTimer(delay).Timeout += () => { if (IsInstanceValid(who)) SpeechBubble.Say(who, Lines.Pick(key), SpeechBubble.Happy, 2.4f); };
+            delay += 0.9f;
+        }
     }
 
     private void SpawnInitialClients()
@@ -113,12 +151,7 @@ public partial class GameManager : Node
     {
         float dt = (float)delta;
         Hour += dt * 14f / DayLengthSeconds;
-        if (_sun != null)
-        {
-            float day = Mathf.Clamp((Hour - 6f) / 14f, 0f, 1f);
-            _sun.LightEnergy = 1.25f - 0.75f * Mathf.Max(0f, day - 0.75f) / 0.25f;
-            _sun.RotationDegrees = new Vector3(-20f - 120f * day * 0.5f - 10f, 35f + day * 80f, 0);
-        }
+        if (Hour >= 24f) Hour -= 24f;   // après « Continuer à rouler », la nuit continue
 
         UpdateRoute(dt);
         UpdateRide(dt);
@@ -272,24 +305,24 @@ public partial class GameManager : Node
                     if (patience > 0 && r < 0.45f)
                     {
                         offer = ask;
-                        Hud.ShowDialog("🙋 " + cl.ClientName, $"« Bon… d'accord, {ask}, on part ! »",
+                        Hud.ShowDialog("🙋 " + cl.ClientName, $"« {Lines.Say("haggle_accept", ask: ask)} »",
                             new[] { new Hud.DialogButton("En route !", Hud.ButtonStyle.Yes, () => StartRide(cl, dest, offer, first)) });
                     }
                     else if (patience > 0 && r < 0.8f)
                     {
                         patience--;
                         offer = Mathf.RoundToInt((offer + ask) / 2f / 50f) * 50;
-                        Step(Rng.Chance(0.5f) ? $"« Ah non, c'est trop ! On fait {offer}. »" : $"« Tu veux me tuer avec ton prix ? {offer} et c'est fini. »");
+                        Step($"« {Lines.Say("haggle_counter", offer: offer)} »");
                     }
                     else
                     {
-                        SpeechBubble.Say(cl, "Voleur ! Je prends un autre !", SpeechBubble.Angry, 2.2f);
+                        SpeechBubble.Say(cl, Lines.Pick("haggle_refuse"), SpeechBubble.Angry, 2.2f);
                     }
                 }),
                 new Hud.DialogButton("Refuser", Hud.ButtonStyle.No),
             });
         }
-        Step($"« {dest}, c'est combien ? »");
+        Step($"« {Lines.Say("haggle_open", dest)} »");
     }
 
     private void StartRide(ClientNpc cl, string dest, int price, int first)
@@ -301,7 +334,7 @@ public partial class GameManager : Node
         Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first };
         Moto.SetPassenger(true, cl.ModelIndex);
         Moto.PassengerNode?.BeginRide();
-        SpeechBubble.Say(Moto, "D'accord, on part !", SpeechBubble.Neutral, 2.6f);
+        SpeechBubble.Say(Moto, Lines.Pick("rider_go"), SpeechBubble.Neutral, 2.6f);
         GetTree().CreateTimer(4.0).Timeout += SpawnClient;
     }
 
@@ -328,13 +361,13 @@ public partial class GameManager : Node
         if (p == null || !p.Complained) _clean++;
         string detail = paid < Ride.Price ? $" (au lieu de {Ride.Price} : confort {Mathf.RoundToInt(comfort)} %)" : "";
         Hud.Toast($"Course payée : {paid} FCFA{detail}{(tip > 0 ? $" + {tip} de pourboire" : "")}");
-        SpeechBubble.Say(Moto, tip > 0 ? "Merci chauffeur !" : comfort < 50 ? "Tiens… et apprends à conduire." : "Tiens ton argent.", SpeechBubble.Neutral, 2.6f);
+        SpeechBubble.Say(Moto, Lines.Pick(tip > 0 ? "pay_tip" : comfort < 50 ? "pay_bad" : "pay_ok"), SpeechBubble.Neutral, 2.6f);
         EndRide();
     }
 
     private void DropOff()
     {
-        SpeechBubble.Say(Moto, "Arrête ! Je descends ici !", SpeechBubble.Angry, 2.6f);
+        SpeechBubble.Say(Moto, Lines.Pick("drop_angry"), SpeechBubble.Angry, 2.6f);
         Hud.Toast("Le client est descendu sans payer 😤");
         EndRide();
     }
@@ -410,13 +443,13 @@ public partial class GameManager : Node
     {
         Hud.Toast(reason);
         if (Ride != null && Moto.PassengerNode != null) Moto.PassengerNode.ApplyComfortLoss(40f);
-        GetTree().CreateTimer(2.7).Timeout += () => SpeechBubble.Say(Moto, "Wèèè ma moto…", SpeechBubble.Angry, 2.6f);
+        GetTree().CreateTimer(2.7).Timeout += () => SpeechBubble.Say(Moto, Lines.Pick("rider_crash"), SpeechBubble.Angry, 2.6f);
     }
 
     private void OnImpact(float strength, bool front)
     {
         if (strength > 3f && Ride == null && Rng.Chance(0.3f))
-            SpeechBubble.Say(Moto, "Aïe, la bordure !", SpeechBubble.Neutral, 2.6f);
+            SpeechBubble.Say(Moto, Lines.Pick("rider_bump"), SpeechBubble.Neutral, 2.6f);
         if (Moto.Condition < 25f && Rng.Chance(0.2f)) Hud.Toast("⚙️ La moto souffre… passe au Garage");
     }
 
@@ -436,7 +469,7 @@ public partial class GameManager : Node
     private void OnHorn()
     {
         _engine?.Horn();
-        SpeechBubble.Say(Moto, "Pim pim !", SpeechBubble.Happy, 2.6f);
+        SpeechBubble.Say(Moto, Lines.Pick("rider_horn"), SpeechBubble.Happy, 2.6f);
         foreach (Node n in GetTree().GetNodesInGroup("pedestrian"))
             if (n is Pedestrian p && p.GlobalPosition.DistanceTo(Moto.GlobalPosition) < 10f) p.OnHorn();
     }
