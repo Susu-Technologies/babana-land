@@ -78,3 +78,17 @@ body:has(#map.large) #map.large{width:min(84vw,69vh);height:min(84vw,69vh);botto
 @media(max-height:520px){#choosePlace{min-height:24px;margin-bottom:2px}body:has(#map.large) #map.large{width:65vh;height:65vh;bottom:29vh}}
 .finished> *:not(#result):not(#gl){visibility:hidden}
 #restartNow{position:fixed;bottom:10px;left:12px;z-index:12;padding:6px 10px;cursor:pointer}body:has(#intro) #restartNow,.finished #restartNow{display:none}@media(pointer:coarse){#restartNow{bottom:150px;left:auto;right:86px;font-size:11px}}
+#hud #gradeName{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#225640;-webkit-text-stroke:0;text-shadow:none}
+#mission .goal,#mission .police{display:block;font-size:13px;line-height:1.25;color:#225640;margin-bottom:3px}
+#mission .police{color:#a32d1b;font-weight:800}
+#dropThird{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:12;min-height:44px;padding:6px 16px;background:#ffcf33;color:#302014;font:800 15px system-ui;cursor:pointer}
+#dropThird[hidden]{display:none}
+@media(pointer:coarse){#dropThird{bottom:190px}body:not(.paused) #restartNow{display:none}}
+#promo{position:fixed;inset:0;z-index:140;display:grid;place-items:center;background:#1c120bb8;padding:14px}
+#promo article{max-width:400px;max-height:94vh;overflow:auto;padding:18px 24px;text-align:center;animation:promo .35s ease-out}
+#promo small{font-weight:800;color:#a32d1b}
+#promo h1{margin:2px 0 8px;font-size:30px;line-height:1.1}
+#promo i{display:block;width:88px;height:12px;margin:0 auto 10px;border:3px solid var(--ink);border-radius:8px}
+#promo p{margin:0 0 10px;font-weight:600}
+@keyframes promo{from{transform:scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){#promo article{animation:none}}

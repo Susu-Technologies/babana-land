@@ -6,24 +6,24 @@ _Mise à jour : 2026-12-14. Conception détaillée : [Un Mvog-Mbi vivant](superp
 
 | Étape | État | Ce que le joueur gagne |
 |---|---|---|
-| 0. Sécuriser la base | À faire | Rien de visible, mais le travail est protégé |
-| 1. La carrière | À faire | Un but, des grades, des risques qu'on voit venir |
+| 0. Sécuriser la base | En cours | Rien de visible, mais le travail est protégé |
+| 1. La carrière | Codée, à essayer par Steve | Un but, des grades, des risques qu'on voit venir |
 | 2. La rue vivante | À faire | Belles voitures, vendeurs, circulation crédible, sons |
 | 3. Les comptes | À faire | Continuer sur un autre appareil |
 | 4. Mokolo | À faire | Un second quartier qui se joue autrement |
 
 ## 0. Sécuriser la base
-- [ ] Mettre `web/` dans git (aujourd'hui la version jouable n'y est pas)
-- [ ] Relancer tous les tests existants et noter le résultat de départ
+- [x] Mettre `web/` dans git, branche `mvog-mbi-vivant` sur GitHub
+- [x] Relancer tous les tests existants : 12 sur 15 au départ, tous verts après l'étape 1
 - [ ] Mesurer la fluidité sur un vrai Android d'entrée de gamme
 - [ ] Déploiement de test sur Vercel
 
 ## 1. La carrière
-- [ ] Sauvegarde version 2, conversion des parties existantes
-- [ ] Objectifs et cinq grades
-- [ ] Scène de promotion et gilets
-- [ ] Barrages de police visibles ; fin des agressions au hasard
-- [ ] Mama Rose, première habituée
+- [x] Sauvegarde version 2, conversion des parties existantes
+- [x] Objectifs et cinq grades
+- [x] Scène de promotion et gilets
+- [x] Barrages de police visibles ; fin des agressions au hasard
+- [x] Mama Rose, première habituée
 - [ ] **Validation :** Steve joue du grade 1 au grade 2
 
 ## 2. La rue vivante

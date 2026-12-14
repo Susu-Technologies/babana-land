@@ -1,5 +1,8 @@
 
 import * as THREE from 'three';
+import * as progress from './progress.js';
+import * as save from './save.js';
+import * as control from './control.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 const names=['f1','m1','f2','m2','f3'],sizes=[2511400,1626188,2748872,1662788,2427400],got=names.map(()=>0);
@@ -43,7 +46,7 @@ try{
     });
     fleet[name]=scene;
   }));
-  window.THREE=THREE;window.BL={models,clone,style,fleet};
+  window.THREE=THREE;window.BL={models,clone,style,fleet,rules:{...progress,...save,...control}};
   const script=document.createElement('script');
   if(window.pack)script.textContent=window.townSource;
   else script.src=window.MVOG?'town.js':'game.js';

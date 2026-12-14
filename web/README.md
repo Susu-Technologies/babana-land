@@ -10,6 +10,16 @@ Le trajet est recalculé après quatre mètres de déplacement ou un changement 
 Le bouton Son ou V suspend tout le son. M agrandit la carte, Échap met en pause. Vue aérienne permet de survoler la scène 3D.
 La sauvegarde dépend du navigateur et de l’adresse du jeu. Les versions locale et hébergée ont des sauvegardes distinctes. Le trafic et les passants sont replacés au chargement. La version hébergée propose aussi l’ancien parcours via classic.html.
 
+## Carrière
+
+Cinq grades : Débutant, Benskineur, Habitué du carrefour, Chef de secteur, Légende de Mvog-Mbi. L’objectif en cours s’affiche au-dessus de la consigne de route. Le grade et les statistiques survivent à la fin de partie et à Recommencer. Les règles sont dans progress.js, le format de sauvegarde dans save.js. Les parties de l’ancien format sont converties au chargement, avec une copie de secours dans le navigateur.
+
+Les barrages de police sont visibles sur la route et la carte, et annoncés à 90 m. En règle : 2 passagers et 40 km/h au maximum. Sinon, payer 500 FCFA, négocier, ou refuser et perdre 20 minutes. Les équipes tournent toutes les deux heures de jeu.
+
+Mama Rose apparaît au troisième grade et se souvient de la dernière course.
+
+npm run unit teste les règles sans navigateur. node career.cjs, node career.cjs phone et node police.cjs testent le jeu.
+
 ## Aide des passants
 
 Arrêter la moto à moins de 10 m d’un passant, sans mur entre lui et la moto. Utiliser Parler ou E. Le passant peut indiquer le chemin vers le client ou la destination en cours, le marché et la station accessible la plus proche par la route. Voir le chemin affiche le trajet. Fin du détour restaure le guidage de la course. Échap clôt la conversation.
@@ -51,7 +61,7 @@ Les tests node day.cjs flat et node day.cjs vérifient la panne, la marche, l’
 
 La pente affichée est mesurée sur huit mètres dans la direction du véhicule à partir des altitudes interpolées. Le seuil de 3 % est un choix de gameplay. À sec, sur le plat, le conducteur tient le guidon et la poignée de selle pour pousser. En montée, chaque passager descend après négociation. Le montant proposé tient compte du trajet effectué, du confort et des avances. Le tarif peut être accepté, renégocié ou abandonné.
 
-Quand le solde et le carburant sont simultanément épuisés, la partie se termine. Une livraison ou un aller-retour déjà payé est honoré avant cette vérification. Recommencer réinitialise la partie courante tout en conservant le réglage audio.
+Quand le solde et le carburant sont simultanément épuisés, la partie se termine. Une livraison ou un aller-retour déjà payé est honoré avant cette vérification. Recommencer réinitialise la partie courante en conservant le grade et le réglage audio. Sur téléphone, le bouton apparaît en pause.
 
 Sur la latérite, la moto accélère et freine plus lentement, la direction réagit moins vite et la consommation augmente. Les vibrations, le grondement et la poussière dépendent de la vitesse. Les lieux sont sélectionnables dans la carte agrandie. Les neuf stations de l’extrait ont des modèles 3D. Leur implantation est ajustée à une surface libre proche du point cartographique. Le détail des enseignes et des bâtiments est une interprétation artistique.
 

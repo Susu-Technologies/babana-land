@@ -5,7 +5,7 @@ const ride=o=>({type:'ride',earned:300,comfort:90,dest:'bank',haggled:false,regu
 
 test('le plein puis 1 000 FCFA mènent au grade 2',()=>{
  const c=newCareer();
- assert.equal(goal(c).id,'refuel');
+ assert.equal(goal(c).id,'first');
  assert.deepEqual(record(c,{type:'refuel'}),{done:['refuel'],promoted:false});
  assert.equal(goal(c).id,'first');
  const r=record(c,ride({earned:1000}));

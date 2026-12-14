@@ -6,7 +6,7 @@ let seed=20261211;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const add=(tag,attrs,html='')=>{const e=doc.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.innerHTML=html;doc.body.appendChild(e);return e};
 // ---------- interface (cartes crème de l'image 5)
-add('div',{id:'hud',class:'card'},'<b>BANANA LAND</b><time id="clock"></time><div id="money">1 000 FCFA</div><div class="fuel"><span aria-hidden="true">⛽</span><span class="bar" role="meter" aria-label="Essence"><i id="fuelbar"></i></span><span id="fuelPct"></span></div><div class="rep" id="rep"></div>');
+add('div',{id:'hud',class:'card'},'<b id="gradeName"></b><time id="clock"></time><div id="money">1 000 FCFA</div><div class="fuel"><span aria-hidden="true">⛽</span><span class="bar" role="meter" aria-label="Essence"><i id="fuelbar"></i></span><span id="fuelPct"></span></div><div class="rep" id="rep"></div>');
 add('canvas',{id:'map',width:300,height:300,'aria-label':'Mini-carte'});
 add('div',{id:'mission',class:'card',role:'status'});
 add('div',{id:'speed',class:'card'},'<span id="kmh">0</span> <small>km/h</small>');
@@ -17,11 +17,11 @@ add('div',{id:'pim',class:'rb',role:'button','aria-label':'Klaxon'},'PIM');
 add('div',{id:'dlg',class:'card',role:'dialog','aria-live':'polite'});
 add('div',{id:'toast',class:'card',role:'status'});
 const BUB=add('div',{id:'bubbles'});
-add('div',{id:'intro'},`<div class="card"><h2>Mvog-Mbi, Yaoundé</h2><p>Le vrai quartier : rues, maisons et revêtements d'OpenStreetMap, relief réel du terrain. Tu es benskineur.</p><ul>
+add('div',{id:'intro'},`<div class="card"><h2>Mvog-Mbi, Yaoundé</h2><p>Tu débutes comme benskineur. Enchaîne les objectifs et deviens la <b>Légende de Mvog-Mbi</b>.</p><ul>
 <li><b>Rouler</b> : flèches ou ZQSD / WASD, ou joystick + GAZ / FREIN</li>
 <li>Appuie sur <b>Parler</b> ou E à l’arrêt pour demander ton chemin.</li>
 <li><b>Klaxon</b> : Espace ou PIM. Les piétons se poussent… ou râlent.</li>
-<li><b>Clients</b> : arrête-toi près d'une bulle jaune <b>!</b> et négocie. Tu peux en prendre plusieurs : à deux derrière ça passe, à trois ils râlent… et la police veille.</li>
+<li><b>Clients</b> : arrête-toi près d'une bulle jaune <b>!</b> et négocie. Tu peux en prendre plusieurs : à deux derrière ça passe, à trois ils râlent et tu risques l’amende aux barrages 👮.</li>
 <li><b>Courses</b> : la flèche montre la destination la plus proche. Roule doux, ta réputation ⭐ fait monter les prix.</li>
 <li><b>Essence</b> : appuie sur F ou Essence. À sec, pousse à deux mains. En côte, négocie avec le client avant de le laisser partir. Sans argent ni essence, la partie se termine.</li></ul>
 <button class="t" id="go">On y va !</button> <a href="classic.html">Ancien parcours</a><small>Carte : © contributeurs OpenStreetMap (ODbL). Relief : SRTM 30 m (OpenTopoData).</small></div>`);
@@ -704,7 +704,7 @@ function person(i,anim='Idle_Loop',seated=false){const g=new T.Group(),src=BL.mo
  g.userData={mx,play,model:m,i,seated,feet};play(anim);mx.update(R()*3);MIX.push(g);return g}
 function seatAt(g,y,z){g.position.set(0,0,0);g.userData.mx.update(0);g.updateMatrixWorld(true);const w=new T.Vector3();g.userData.model.getObjectByName('pelvis').getWorldPosition(w);g.worldToLocal(w);g.position.set(-w.x,y-w.y,z-w.z)}
 // ---------- la moto (selle longue : jusqu'à trois passagers… à tes risques)
-const bike=new T.Group(),bodyG=new T.Group();bike.add(bodyG);sc.add(bike);const wheels=[];let fork,rider,walker;
+const bike=new T.Group(),bodyG=new T.Group();bike.add(bodyG);sc.add(bike);const wheels=[],vests=[];let fork,rider,walker;
 {
  const moto=BL.fleet.motorcycle.clone();
  const tyreShade=new T.MeshBasicMaterial({color:0x311600,transparent:true,opacity:.45,depthWrite:false});
@@ -728,7 +728,7 @@ const bike=new T.Group(),bodyG=new T.Group();bike.add(bodyG);sc.add(bike);const 
  for(const model of [rider,walker])model.traverse(o=>{
    if(!o.isMesh||o.name.endsWith('_ink'))return;
    const tint=m=>{if(!/Tee/i.test(m.name))return m;
-     const v=m.clone();v.map=null;v.color.setHex(0xffe329);
+     const v=m.clone();v.map=null;v.color.setHex(0xffe329);vests.push(v);
      v.onBeforeCompile=shader=>{
        shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garment = position;');
        shader.fragmentShader='varying vec3 garment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -751,7 +751,7 @@ function drawBubbles(dt){const W=innerWidth,Hh=innerHeight;for(let k=bubs.length
  b.el.style.display=vis?'':'none';if(vis){b.el.style.left=((V.x+1)/2*W)+'px';b.el.style.top=((1-V.y)/2*Hh)+'px';b.el.style.zIndex=String(1000-Math.round(d))}}}
 // ---------- état du joueur
 let settling=false,ended=false;
-const P={dueDay:1,arrears:0,receipts:0,expenses:0,nextEvent:390,lastEvent:"",loss:"",debt:0,errand:null,minutes:360,x:0,z:0,y:0,h:0,v:0,steer:0,fuel:100,money:1000,rep:3,shake:0,started:false,rides:0};
+const P={dueDay:1,arrears:0,receipts:0,expenses:0,loss:"",debt:0,errand:null,minutes:360,x:0,z:0,y:0,h:0,v:0,steer:0,fuel:100,money:1000,rep:3,shake:0,started:false,rides:0};
 {let best=null,bd=1e9;for(const r of ROADS)if(r.cls<=3)r.pts.forEach((p,k)=>{const d=Math.hypot(p[0]-MARKET.x,p[1]-MARKET.z);if(d<bd&&d>25){bd=d;best=[r,k]}});
  if(best){const[r,k]=best,[tx,tz]=tangent(r,k);P.x=r.pts[k][0]+tz*r.w*.25;P.z=r.pts[k][1]-tx*r.w*.25;P.h=Math.atan2(tx,tz)}}
 const fwd=()=>[Math.sin(P.h),Math.cos(P.h)];
@@ -767,6 +767,40 @@ hold('gaz','Gaz');hold('frein','Frein');$('pim').addEventListener('pointerdown',
 let AC=null;
 let muted=false,paused=false,expanded=false,lastSave=0;
 const key='banana-town-1';
+const {GRADES,newCareer,record,goal,roseLine,decode,encode,inspect,bargain,manned}=BL.rules;
+const destId=p=>p.k+':'+p.name+':'+Math.round(p.x)+':'+Math.round(p.z);
+// ---------- carrière : lue avant de placer les clients
+let saved=null,career=newCareer(),promoDue=false;
+const notices=[];
+try{
+ const text=localStorage.getItem(key),{save,bad}=decode(text,POIS.filter(p=>p.k!=='police').map(destId));
+ if(bad)localStorage.setItem(key+'-illisible',text);
+ if(save){saved=save;career=save.career;if(!save.revision)localStorage.setItem(key+'-v1',text)}
+}catch{}
+function showGrade(){
+ const g=GRADES[career.grade];
+ $('gradeName').textContent=g.name;for(const v of vests)v.color.setHex(g.vest);
+}
+showGrade();
+function careerEvent(e){
+ const {done,promoted}=record(career,e);
+ if(promoted){promoDue=true;showGrade()}
+ else if(done.length)notices.push('<b>Objectif réussi</b>'+(goal(career)?'Suivant : '+esc(goal(career).label):''));
+ saveTown();
+}
+function showPromo(){
+ promoDue=false;pause(true);
+ const g=GRADES[career.grade],next=goal(career);
+ const box=add('section',{id:'promo',role:'dialog','aria-label':'Promotion'},
+  '<article class="card"><small>Promotion</small><h1>'+esc(g.name)+'</h1><i style="background:#'+g.vest.toString(16).padStart(6,'0')+'"></i><p>'+esc(g.perk)+'</p>'+(next?'<p><b>Prochain objectif</b><br>'+esc(next.label)+'</p>':'')+'<button class="t" id="promoGo">Continuer</button></article>');
+ $('promoGo').onclick=()=>{box.remove();pause(false)};
+ $('promoGo').focus();
+}
+function careerScene(){
+ if(dlgOpen||settling||adviser||P.errand||toastT>0)return;
+ if(promoDue&&Math.abs(P.v)<1.6)showPromo();
+ else if(notices.length)toast(notices.shift(),3);
+}
 const sound=add('button',{id:'sound',class:'card'});
 let aerial=false;
 const view=add('button',{id:'camera',class:'card'},'Vue aérienne');
@@ -794,20 +828,26 @@ sound.onclick=()=>{
 };
 function saveTown(){
  if(!P.started)return;
- const trips=riders.map(({c,seat,dest,...r})=>({...r,dest:DEST.indexOf(dest)}));
- try{localStorage.setItem(key,JSON.stringify({P,trips}))}catch{}
+ const trips=riders.map(({c,seat,dest,...r})=>({...r,dest:destId(dest)}));
+ writeSave({district:'mvog-mbi',mapVersion:1,player:P,trips});
+}
+function writeSave(run){
+ try{
+  saved=encode(saved,{career,run},Date.now(),()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+  localStorage.setItem(key,JSON.stringify(saved));
+ }catch{}
 }
 function restoreTown(){
  try{
-  const data=JSON.parse(localStorage.getItem(key));
-  if(!data||!Number.isFinite(data.P.x))return;
-  Object.assign(P,data.P,{v:0,steer:0,started:false});
-  if(data.P.dueDay==null)P.dueDay=1+Math.floor(P.minutes/1440);
+  const data=saved?.run;
+  if(!data)return;
+  Object.assign(P,data.player,{v:0,steer:0,started:false});
+  if(data.player.dueDay==null)P.dueDay=1+Math.floor(P.minutes/1440);
   for(const trip of data.trips){
-   const c=clients[riders.length],dest=DEST[trip.dest];
+   const c=clients[riders.length],dest=DEST.find(d=>destId(d)===trip.dest);
    if(!c||!dest)continue;
    if(c.g){c.g.visible=false;unsay(c.g,'ex')}
-   Object.assign(c,{state:'riding',g:c.pool[trip.i],dest,ty:trip.ty,name:trip.name});
+   Object.assign(c,{state:'riding',g:c.pool[trip.i],dest,ty:trip.ty,name:trip.name,rose:trip.regular==='rose'});
    riders.push({...trip,c,dest});
   }
   layoutSeats();$('go').textContent='Reprendre';
@@ -819,9 +859,10 @@ function pause(value){
  paused=value;last=performance.now();saveTown();syncAudio();
  Object.keys(K).forEach(k=>K[k]=0);joyX=joyY=0;
  stop.textContent=value?'Reprendre':'Pause';
+ doc.body.classList.toggle('paused',value);
 }
 function mapView(){
- if(ended||!P.started||adviser||dlgOpen===support)return;
+ if($('promo')||ended||!P.started||adviser||dlgOpen===support)return;
  expanded=!expanded;$('map').width=$('map').height=expanded?800:300;$('map').classList.toggle('large',expanded);
  if(expanded)fillPlaces();pause(expanded);drawMap();
 }
@@ -830,7 +871,7 @@ stop.onclick=()=>expanded?mapView():pause(!paused);
 addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.code==='KeyM')mapView();
- if(e.code==='Escape'){if(settling)return;if(dlgOpen===support&&!P.errand)exitFuel();else if(adviser)finishAdvice();else stop.click()}
+ if(e.code==='Escape'){if(settling)return;if($('promo'))return $('promoGo').click();if(dlgOpen===support&&!P.errand)exitFuel();else if(adviser)finishAdvice();else stop.click()}
  if(e.code==='KeyV')sound.click();
 });
 addEventListener('pagehide',saveTown);
@@ -964,7 +1005,7 @@ function streetNetwork(){
   const a=nearest(x,z,32,true),ends=new Set();
   if(!a)return null;
   // Les passagers descendent en bord de rue et rejoignent leur destination à pied.
-  const radius=target.stopRadius||(target.k==='fuel'?17:23);
+  const radius=target.stopRadius||(target.k==='fuel'?17:target.k==='bus_station'?30:23);
   gnear(grid,target.x,target.z,radius,n=>{
    if(Math.hypot(n.x-target.x,n.z-target.z)>=radius)return;
    if(target.stopRadius&&!walkable(n.x,n.z,target.x,target.z))return;
@@ -1023,6 +1064,7 @@ function updPeds(dt){
   const dx=a.x-P.x,dz=a.z-P.z,dist=Math.hypot(dx,dz);
   if(dist>140){placePed(p);continue}
   p.t-=dt;p.cd-=dt;
+  if(career.grade===4&&p.state==='walk'&&p.cd<=0&&dist<12&&R()<dt*.4){say(g,pick(['Eh, la Légende !','Chef, on te salue !','C’est lui, c’est la Légende !']));p.cd=12}
   if(dist<1.15&&Math.abs(P.v)>2.5&&p.state!=='stun')hitPed(p,dx,dz);
   if(p.state==='stun'){
    if(p.t<=0){p.state='look';p.t=2;g.userData.play('Idle_Talking_Loop')}
@@ -1074,36 +1116,43 @@ function updPeds(dt){
  }
 }
 // ---------- clients : profils, négociation en plusieurs tours, plusieurs passagers
-const FEM=['Mama Rose','Aïcha','Mami Ngono','Prisca','Maman Thérèse','Nadège','Ma Clarisse','Sandrine','Christelle'],MAS=['Tonton Paul','Brice','Junior','Étienne','Kevin','Yannick','Arnold','Ulrich','Samuel'];
+const FEM=['Mama Odile','Aïcha','Mami Ngono','Prisca','Maman Thérèse','Nadège','Ma Clarisse','Sandrine','Christelle'],MAS=['Tonton Paul','Brice','Junior','Étienne','Kevin','Yannick','Arnold','Ulrich','Samuel'];
 const TYPES=[
  {k:'étudiant',lbl:'étudiant·e',bud:[.85,1.02],pat:2,open:-100,care:1,hurry:0,why:['C\'est la fin du mois hein !','Je suis étudiant, aie pitié.','Mes parents n\'ont pas encore envoyé.']},
  {k:'maman',lbl:'maman du marché',bud:[1.0,1.2],pat:3,open:-50,care:2,hurry:0,why:['J\'ai mes paniers, roule doucement.','Mon fils, c\'est le prix normal ça.','Tu veux que je dorme dehors ?']},
  {k:'pressé',lbl:'fonctionnaire pressé',bud:[1.3,1.6],pat:1,open:0,care:.5,hurry:1,why:['Je suis en retard, on y va !','Le chef m\'attend, vite !','Pas le temps de discuter !']},
  {k:'commerçante',lbl:'commerçante',bud:[1.05,1.2],pat:4,open:-100,care:1,hurry:0,why:['Ah non, toi aussi tu exagères !','Même le taxi ne prend pas ça.','On se connaît, fais-moi un prix.']},
  {k:'tonton',lbl:'tonton tranquille',bud:[1.1,1.3],pat:2,open:-50,care:1.2,hurry:0,why:['Mon petit, sois raisonnable.','Je connais le prix, hein.','Toi tu es de quel village même ?']}];
+const FRAGILE={k:'colis',lbl:'colis fragile',bud:[1.2,1.45],pat:2,open:0,care:2.4,hurry:0,why:['C’est fragile, je paie un peu plus.','Il y a des œufs là-dedans hein !','Si ça casse, qui rembourse ?']};
+const clientTypes=()=>[...TYPES,...(career.grade>=1?[FRAGILE]:[]),...(career.grade>=3?[TYPES[2],TYPES[2]]:[])];
+const longestTrip=()=>[650,900,900][career.grade]||1100;
 const DEST=POIS.filter(p=>p.k!=='police');
 const clients=[];let riders=[];
 function routeInfo(x0,z0,x1,z1){let dirt=0,climb=0,ph=H(x0,z0);for(let i=1;i<=12;i++){const x=lerp(x0,x1,i/12),z=lerp(z0,z1,i/12),ri=roadInfo(x,z,14),h=H(x,z);if(!(ri.s&&ri.d<3&&ri.s[3].paved))dirt++;climb+=Math.max(0,h-ph);ph=h}return{dirt:dirt/12,climb}}
-function placeClient(c,minD=45,maxD=170){for(let t=0;t<15;t++){const s=roadSpot(minD,maxD,4);if(!s)continue;const r=s[3],side=R()<.5?1:-1,[x,z,tx,tz]=sidePos(r,s[4],side,r.w/2+1.2);if(!walkable(x,z,x,z))continue;
- const far=DEST.filter(d=>{const q=Math.hypot(d.x-x,d.z-z);return q>220&&q<1100});if(!far.length)continue;
+function placeClient(c,minD=45,maxD=170){
+ // Mama Rose : une seule à la fois, toujours le même visage.
+ c.rose=career.grade>=2&&!riders.some(r=>r.regular)&&!clients.some(o=>o!==c&&o.rose&&o.state!=='gone')&&R()<.6;
+ c.parcel=c.rose&&career.grade===3&&!career.stats.parcels;
+for(let t=0;t<15;t++){const s=roadSpot(minD,maxD,4);if(!s)continue;const r=s[3],side=R()<.5?1:-1,[x,z,tx,tz]=sidePos(r,s[4],side,r.w/2+1.2);if(!walkable(x,z,x,z))continue;
+ const far=DEST.filter(d=>{const q=Math.hypot(d.x-x,d.z-z);return c.parcel?d.k==='bus_station':q>220&&q<longestTrip()});if(!far.length)continue;
  const destination=pick(far);
  if(!streets.plan(x,z,destination)||!streets.plan(P.x,P.z,{x,z,stopRadius:5.5}))continue;
- const ty=pick(TYPES),fem=R()<.55||ty.k==='maman'||ty.k==='commerçante';if(c.g)c.g.visible=false;
- c.g=c.pool[fem?pick([0,2,4]):(R()<.75?3:1)];
- Object.assign(c,{state:'wait',dest:destination,name:pick(fem?FEM:MAS),ty,cool:0,t:0});c.g.position.set(x,H(x,z)+.1,z);c.g.rotation.y=Math.atan2(tz*side,-tx*side);c.g.visible=true;c.g.userData.play('Idle_Talking_Loop');say(c.g,'!','ex',1e9,2.6);return true}
+ const ty=c.rose?TYPES[1]:pick(clientTypes()),fem=c.rose||R()<.55||ty.k==='maman'||ty.k==='commerçante';if(c.g)c.g.visible=false;
+ c.g=c.pool[c.rose?2:fem?pick([0,2,4]):(R()<.75?3:1)];
+ Object.assign(c,{state:'wait',dest:destination,name:c.rose?'Mama Rose':pick(fem?FEM:MAS),ty,cool:0,t:0});c.g.position.set(x,H(x,z)+.1,z);c.g.rotation.y=Math.atan2(tz*side,-tx*side);c.g.visible=true;c.g.userData.play('Idle_Talking_Loop');say(c.g,'!','ex',1e9,2.6);return true}
  if(c.g)c.g.visible=false;c.state='gone';c.t=3;return false}
 // chaque client a sa réserve de 5 corps (un par modèle) ; un seul visible
 for(let n=0;n<5;n++){const c={pool:[0,1,2,3,4].map(i=>{const g=person(i,'Idle_Talking_Loop');g.visible=false;sc.add(g);return g})};clients.push(c);placeClient(c,n===0?25:45,n===0?60:170)}
 function openTalk(c){c.state='talk';unsay(c.g,'ex');const route=streets.plan(P.x,P.z,c.dest);
  const d=route?route.short.length+route.access:Math.hypot(c.dest.x-P.x,c.dest.z-P.z),ri=route?.short||routeInfo(P.x,P.z,c.dest.x,c.dest.z),n=riders.length;
  let fair=100+d*.13+ri.dirt*d*.05+ri.climb*2.5;if(n)fair-=50;fair=clamp(r50(fair),100,600);
- c.fair=fair;c.budget=r50(fair*lerp(c.ty.bud[0],c.ty.bud[1],R())*(1+(P.rep-3)*.06));c.offer=Math.max(100,r50(fair+c.ty.open*.6));c.pat=c.ty.pat;c.dist=d;c.route=ri;c.g.userData.play('Idle_Talking_Loop');
+ c.fair=fair;c.budget=r50(fair*lerp(c.ty.bud[0],c.ty.bud[1],R())*(1+(P.rep-3)*.06));c.offer=Math.max(100,r50(fair+c.ty.open*.6));c.first=c.offer;c.pat=c.ty.pat;c.dist=d;c.route=ri;c.g.userData.play('Idle_Talking_Loop');
  // la moto est déjà chargée ?
  if(n>=3){refuse(c,pick(['Vous êtes déjà quatre là-dessus ! Je ne monte pas.','Je ne suis pas un sac de manioc !']));return}
  if(n===2&&R()<.55){refuse(c,pick(['Vous êtes déjà deux derrière, je vais m\'asseoir où ?','Trois sur la moto ? La police va nous attraper !']));return}
  const same=riders.find(r=>{const a=Math.atan2(r.dest.x-P.x,r.dest.z-P.z),b=Math.atan2(c.dest.x-P.x,c.dest.z-P.z);return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<.6});
  const greet=pick(['Bonsoir chauffeur','On dit quoi benskin','Chauffeur','Mon frère','Mbom']);
- talkRound(c,`« ${greet} ! ${esc(c.dest.name)}… ${c.offer} francs ? »`+(n?` <small>(${n===1?'il y a déjà quelqu\'un derrière':'ça fera trois derrière'})</small>`:''),same)}
+ talkRound(c,`« ${c.rose?esc(roseLine(career.regulars.rose))+(c.parcel?' J’ai un colis pour ma sœur à Mokolo, il part par le car.':''):greet+' !'} ${esc(c.dest.name)}… ${c.offer} francs ? »`+(n?` <small>(${n===1?'il y a déjà quelqu\'un derrière':'ça fera trois derrière'})</small>`:''),same)}
 function infoChips(c,same){const ri=c.route,ch=[`📍 ${Math.round(c.dist)} m`];if(ri.climb>8)ch.push(`⛰ montée ${Math.round(ri.climb)} m`);if(ri.dirt>.4)ch.push('🟫 piste en terre');if(same)ch.push('↗ même direction que '+same.c.name);ch.push(c.ty.lbl);return ch.map(s=>`<span>${esc(s)}</span>`).join('')}
 function talkRound(c,line,same){const o=c.offer;dialog(c,c.name,line,[{t:`D'accord : ${o} F`,f:()=>accept(c,o)},{t:`+50 → ${o+50}`,c:'alt',f:()=>counter(c,o+50)},{t:`+100 → ${o+100}`,c:'alt',f:()=>counter(c,o+100)},{t:`+200 → ${o+200}`,c:'alt',f:()=>counter(c,o+200)},{t:'Laisse',c:'no',f:()=>{closeDlg();say(c.g,'Tchuip…','',2);c.state='wait';c.cool=8;say(c.g,'!','ex',1e9,2.6)}}],infoChips(c,same))}
 function counter(c,ask){const b=c.budget;
@@ -1115,7 +1164,7 @@ function counter(c,ask){const b=c.budget;
 function refuse(c,line){closeDlg();say(c.g,line,'',3);c.state='leave';c.t=4;c.g.userData.play('Walk_Loop');c.g.rotation.y+=Math.PI*.5}
 function layoutSeats(){Object.values(seatCache).forEach(p=>p.visible=false);riders.forEach((r,s)=>{r.slot=s;r.seat=seatPerson(s,r.c.g.userData.i);r.seat.visible=true})}
 function accept(c,price){closeDlg();c.state='ride';const g=c.g;g.visible=false;unsay(g,'ex');
- const r={c,i:g.userData.i,name:c.name,ty:c.ty,dest:c.dest,price,metres:0,initialDistance:c.dist,comfort:100,talkT:8+R()*6,slowT:0,t:0,eta:c.dist/6+25};riders.push(r);layoutSeats();
+ const r={c,i:g.userData.i,name:c.name,ty:c.ty,dest:c.dest,price,haggled:price>(c.first??price),regular:c.rose?'rose':null,parcel:!!c.parcel,metres:0,initialDistance:c.dist,comfort:100,talkT:8+R()*6,slowT:0,t:0,eta:c.dist/6+25};riders.push(r);layoutSeats();
  // le client a "quitté" son spot : on lui prépare un nouveau corps pour plus tard
  c.state='riding';say(r.seat,pick(['On y va !','Vite, je suis en retard !','Roule doucement hein.','Allez, en route !']),'pas',2.6,1.9);beep(660,.08,'square',.06)}
 const RIDE_LINES=['Il fait chaud hein !','Le ndolé de ma mère m\'attend.','Tu as vu le match des Lions ?','Chauffeur, tu es de quel quartier ?','On est bientôt ?','Mon gars, tu roules bien hein.','Passe par le goudron, pas la poussière.'];
@@ -1154,22 +1203,84 @@ function updRiders(dt){const n=riders.length,spd=Math.abs(P.v);
   if(r.talkT<=0){r.talkT=14+R()*10;if(n>=2&&R()<.5){const o=riders.find(q=>q!==r);say(r.seat,pick([`${o.name}, tu descends où ?`,'Toi aussi tu vas au marché ?','Eh, tu es de Mvog-Mbi aussi ?']),'pas',3,1.9)}else say(r.seat,pick(RIDE_LINES),'pas',3,1.9)}
   // arrivée
   const d=Math.hypot(r.dest.x-P.x,r.dest.z-P.z);
-  if(d<24&&spd<1.6){const cf=r.comfort;let gain=r.price,line='Merci chauffeur !',stars=cf>=85?5:cf>=65?4:cf>=45?3:cf>=25?2:1;
+  if(d<(r.dest.k==='bus_station'?31:24)&&spd<1.6){const cf=r.comfort;let gain=r.price,line='Merci chauffeur !',stars=cf>=85?5:cf>=65?4:cf>=45?3:cf>=25?2:1;
    if(cf>=85){gain+=r.ty.hurry&&r.t<r.eta?100:50;line=r.ty.hurry&&r.t<r.eta?'Tu es rapide ! Prends 100 de plus.':'Tu roules bien, garde la monnaie !'}
    else if(cf<20){gain=r50(r.price/2);line='Tu m\'as tué ! Je paie la moitié.'}else if(cf<45){gain=Math.max(100,gain-100);line='Tu m\'as secoué ! Je retire 100.'}
-   const prepaid=r.advance||0;
+   const prepaid=r.advance||0,earned=gain;
    gain=Math.max(0,gain-prepaid);
    const repaid=Math.min(P.debt,gain);
    P.debt-=repaid;gain-=repaid;
    pay(gain);P.rides++;P.rep=clamp(P.rep*.75+stars*.25,1,5);showRep();toast(`<b>+${gain} FCFA</b>${prepaid?fmt(prepaid)+" déjà avancés<br>":""}${repaid?fmt(repaid)+" remboursés<br>":""}${esc(r.name)} ${'⭐'.repeat(stars)}<br>« ${esc(line)} »`,3.4);beep(880,.1,'square',.07);setTimeout(()=>beep(1175,.12,'square',.07),110);
    riders.splice(riders.indexOf(r),1);layoutSeats();
    // il descend et marche vers le lieu (corps « libre » d'un client)
-   const[fx,fz]=fwd(),c=r.c,g=c.pool[r.i];c.g=g;besideBike(g);g.rotation.y=Math.atan2(r.dest.x-P.x,r.dest.z-P.z);g.visible=true;g.userData.play('Walk_Loop');c.state='leave';c.t=5;say(g,line,'',3)}}}
+   const[fx,fz]=fwd(),c=r.c,g=c.pool[r.i];c.g=g;besideBike(g);g.rotation.y=Math.atan2(r.dest.x-P.x,r.dest.z-P.z);g.visible=true;g.userData.play('Walk_Loop');c.state='leave';c.t=5;say(g,line,'',3);
+   careerEvent({type:'ride',earned,comfort:cf,dest:r.dest.k,haggled:r.haggled,regular:r.regular,parcel:r.parcel,rep:P.rep,price:r.price})}}}
 // ---------- police : contrôle devant les vrais postes (surcharge = amende)
-const COPS=[];for(const p of POIS.filter(p=>p.k==='police')){const ri=roadInfo(p.x,p.z,40);if(!ri.s||ri.d>30||ri.s[3].cls>3)continue;const r=ri.s[3],[x,z,tx,tz]=sidePos(r,ri.s[4],1,r.w/2+1.4);if(!walkable(x,z,x,z))continue;
- const g=person(3,'Idle_Loop');g.position.set(x,H(x,z)+.1,z);g.rotation.y=Math.atan2(tz,-tx);sc.add(g);const cap=new T.Mesh(new T.CylinderGeometry(.32,.36,.22,12),toon(0x23395d));cap.position.y=2.12;g.add(cap);
- const cone=new T.Mesh(new T.ConeGeometry(.25,.7,10),toon(0xff6a1a));for(const s of[-1,1]){const k=cone.clone();k.position.set(x+tx*2.5*s-tz*.8,H(x,z)+.35,z+tz*2.5*s+tx*.8);sc.add(k)}
- COPS.push({g,x,z,name:p.name,cd:0,warn:0})}
+const COPS=[];
+function barrier(road,k,name){
+ const r=road,[x,z,tx,tz]=sidePos(r,k,1,r.w/2+1.4);if(!walkable(x,z,x,z))return false;
+ const set=new T.Group();sc.add(set);
+ const g=person(3,'Idle_Loop');g.position.set(x,H(x,z)+.1,z);g.rotation.y=Math.atan2(tz,-tx);set.add(g);const cap=new T.Mesh(new T.CylinderGeometry(.32,.36,.22,12),toon(0x23395d));cap.position.y=2.12;g.add(cap);
+ const cone=new T.Mesh(new T.ConeGeometry(.25,.7,10),toon(0xff6a1a));for(const s of[-1,1]){const k=cone.clone();k.position.set(x+tx*2.5*s-tz*.8,H(x,z)+.35,z+tz*2.5*s+tx*.8);set.add(k)}
+ const index=COPS.length,on=manned(index,P.minutes);set.visible=on;
+ // Pas de contrôle surprise quand la partie commence à côté d'un poste.
+ COPS.push({g,set,x,z,name,on,zone:r.w/2+7,armed:Math.hypot(x-P.x,z-P.z)>60,next:0});return true;
+}
+for(const p of POIS.filter(p=>p.k==='police')){const ri=roadInfo(p.x,p.z,40);if(ri.s&&ri.d<=30&&ri.s[3].cls<=3)barrier(ri.s[3],ri.s[4],p.name)}
+// Deux barrages de plus sur les grands axes, toujours aux mêmes endroits.
+{let extra=0;for(const r of ROADS){
+ if(extra===2)break;if(r.cls>2||r.pts.length<6)continue;
+ const k=r.pts.length>>1,[x,z]=r.pts[k];
+ if(Math.hypot(x-MARKET.x,z-MARKET.z)<220||Math.hypot(x-MARKET.x,z-MARKET.z)>520||COPS.some(c=>Math.hypot(c.x-x,c.z-z)<250))continue;
+ if(barrier(r,k,'Barrage'))extra++;
+}}
+function nextBarrier(range=90){
+ const [fx,fz]=fwd();let best=null;
+ for(const c of COPS){
+  const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);
+  if(c.on&&c.armed&&P.minutes>=c.next&&d<range&&dx*fx+dz*fz>0&&(!best||d<best.d))best={c,d};
+ }
+ return best;
+}
+const dropThird=add('button',{id:'dropThird',class:'card'},'Faire descendre le 3ᵉ');
+dropThird.hidden=true;
+dropThird.onclick=()=>{
+ const r=riders[2];if(!r||dlgOpen)return;
+ const due=Math.max(0,r50(r.price/2)-(r.advance||0));pay(due);
+ riders.splice(2,1);layoutSeats();
+ const c=r.c,g=c.pool[r.i];c.g=g;besideBike(g);g.visible=true;g.rotation.y=P.h+Math.PI/2;g.userData.play('Walk_Loop');c.state='leave';c.t=6;
+ say(g,'Bon, je finis à pied. Je paie la moitié.','',3);saveTown();
+};
+function policeStop(c,verdict){
+ P.v=0;settling=true;Object.keys(K).forEach(k=>K[k]=0);joyX=joyY=0;
+ const leave=()=>{settling=false;closeDlg();saveTown()};
+ const settle=cost=>{if(P.money<cost)return;pay(-cost);careerEvent({type:'control',ok:false});leave();toast('<b style="color:#c0392b">-'+cost+' FCFA</b>Circule, et respecte la règle.')};
+ const refuse=()=>{
+  P.rep=Math.max(1,P.rep-.5);showRep();takeTime(20);leave();
+  toast('<b style="color:#c0392b">20 min perdues</b>L’agent te fait attendre au bord de la route.',3.4);
+ };
+ const ask=(line,cost,more)=>{
+  const choices=[];
+  if(P.money>=cost)choices.push({t:'Payer '+fmt(cost),f:()=>settle(cost)});
+  if(more)choices.push({t:'Négocier',c:'alt',f:()=>ask('« Bon. Donne '+bargain(P.rep)+' et on n’en parle plus. »',bargain(P.rep),false)});
+  choices.push({t:'Refuser et attendre',c:'no',f:refuse});
+  dialog(support,c.name,line+(P.money<cost?' <small>Tu n’as pas '+fmt(cost)+'.</small>':''),choices);
+ };
+ ask('« '+verdict.reason+' Amende : '+verdict.fine+' francs. »',verdict.fine,true);
+}
+function checkBarriers(){
+ for(const [i,c] of COPS.entries()){
+  const d=Math.hypot(c.x-P.x,c.z-P.z);
+  if(d>80){c.on=manned(i,P.minutes);c.set.visible=c.on}
+  if(d>60)c.armed=true;
+  if(!c.on||!c.armed||P.minutes<c.next||d>c.zone||Math.abs(P.v)<.5)continue;
+  c.armed=false;c.next=P.minutes+120;
+  const verdict=inspect({riders:riders.length,speed:Math.abs(P.v)});
+  if(!verdict.ok)return policeStop(c,verdict);
+  say(c.g,'Papiers en règle. Bonne route !','',3,2.6);toast('<b>Contrôle en règle</b>',2);
+  careerEvent({type:'control',ok:true});return;
+ }
+}
 const taxis=[];
 // Raccorder les tronçons au carrefour et privilégier la continuité de la voie.
 function followStreet(t,hx,hz){
@@ -1363,9 +1474,9 @@ function gameOver(reason=""){
  AC?.suspend();saveTown();
  document.body.classList.add('finished');
  const result=add('section',{id:'result',role:'dialog','aria-label':'Partie terminée'},
-  '<article><small>MVOG-MBI · JOUR '+(1+Math.floor(P.minutes/1440))+'</small><h1>Partie terminée</h1><p>'+esc(P.loss||'Plus d’essence et plus d’argent pour repartir.')+'</p><strong>'+P.rides+' course'+(P.rides===1?'':'s')+' · '+P.rep.toFixed(1)+' ★</strong><button id="restart">Recommencer</button></article>');
+  '<article><small>MVOG-MBI · JOUR '+(1+Math.floor(P.minutes/1440))+'</small><h1>Partie terminée</h1><p>'+esc(P.loss||'Plus d’essence et plus d’argent pour repartir.')+'</p><strong>'+P.rides+' course'+(P.rides===1?'':'s')+' · '+P.rep.toFixed(1)+' ★</strong><p>Tu gardes ton grade : '+esc(GRADES[career.grade].name)+'.</p><button id="restart">Recommencer</button></article>');
  $('restart').onclick=()=>{
-  try{localStorage.removeItem(key)}catch{}
+  writeSave(null);
   P.started=false;location.reload();
  };
  $('restart').focus();
@@ -1463,6 +1574,7 @@ function supply(amount,cost,minutes,note,paid=cost){
  pay(-cost);P.fuel=Math.min(100,P.fuel+load);takeTime(minutes);
  if(detour?.k==='fuel')detour=null;
  exitFuel();updatePushing();
+ if(load>0)careerEvent({type:'refuel'});
  const hurry=riders.find(r=>r.ty.hurry);
  if(hurry&&minutes>=4)say(hurry.seat,'Chauffeur, je suis en retard hein !','pas',4,1.9);
  toast(note+'<br>'+Math.round(P.fuel)+' % au réservoir · '+fmt(paid)+' · '+minutes+' min',4);
@@ -1763,7 +1875,7 @@ function drawMap(){const S=expanded?800:300,sc2=expanded?Math.min(2.3,350/Math.m
  if(expanded)mapNames(mp,S);
  const dot=(x,z,c,r=7,lbl)=>{let[a,b]=mp(x,z);const dd=Math.hypot(a-S/2,b-S/2);if(dd>S/2-12){a=S/2+(a-S/2)*(S/2-12)/dd;b=S/2+(b-S/2)*(S/2-12)/dd}mc.fillStyle=c;mc.strokeStyle='#2a1a10';mc.lineWidth=3;mc.beginPath();mc.arc(a,b,r,0,7);mc.fill();mc.stroke();if(lbl){mc.fillStyle='#2a1a10';mc.font='bold 15px system-ui';mc.textAlign='center';mc.textBaseline='middle';mc.fillText(lbl,a,b+1)}};
  for(const f of FUEL)if(Math.hypot(f.x-P.x,f.z-P.z)<R2)dot(f.x,f.z,'#fff',9,'⛽');
- for(const c of COPS)if(Math.hypot(c.x-P.x,c.z-P.z)<R2)dot(c.x,c.z,'#23395d',6);
+ for(const c of COPS)if(c.on&&Math.hypot(c.x-P.x,c.z-P.z)<R2)dot(c.x,c.z,'#23395d',9,'👮');
  for(const c of clients)if(c.state==='wait'&&c.g.visible)dot(c.g.position.x,c.g.position.z,'#ffcf33',8,'!');
  riders.forEach((r,k)=>dot(r.dest.x,r.dest.z,'#e0442e',11,String(k+1)));
  mc.fillStyle='#fff3d6';mc.strokeStyle='#2a1a10';mc.lineWidth=3;mc.beginPath();mc.moveTo(S/2,S/2-13);mc.lineTo(S/2+9,S/2+10);mc.lineTo(S/2,S/2+5);mc.lineTo(S/2-9,S/2+10);mc.closePath();mc.fill();mc.stroke();mc.restore()}
@@ -1950,7 +2062,7 @@ let lastMission='';
 function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>Math.hypot(o.x-P.x,o.z-P.z);
  if(chosenRider&&!riders.includes(chosenRider)){chosenRider=null;spokenTarget=null}
  const active=chosenRider||(riders.length?riders.reduce((a,b)=>dd(a.dest)<dd(b.dest)?a:b):null);
- if(detour&&dd(detour)<(detour.k==='fuel'?17:23)){toast('Arrivée • '+esc(detour.name));detour=null}
+ if(detour&&dd(detour)<(detour.k==='fuel'?17:detour.k==='bus_station'?30:23)){toast('Arrivée • '+esc(detour.name));detour=null}
  cancelStop.hidden=!detour||!!dlgOpen;
  ask.hidden=!!dlgOpen;
  fuelAction.hidden=!!dlgOpen;
@@ -1974,7 +2086,11 @@ function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>Math.hypot(o.
   else if(!route)txt+=' · cap direct';
   const dx=next.x-P.x,dz=next.z-P.z,a=Math.atan2(-dx*fz+dz*fx,dx*fx+dz*fz);arrow=`<span class="arrow" style="transform:rotate(${a.toFixed(2)}rad)">⬆</span> `}
  const reminder=roadReminder(route,tgt);
- const html=arrow+txt+(reminder?'<small class="turnHint">'+esc(reminder)+'</small>':'');if(html!==lastMission){$('mission').innerHTML=html;lastMission=html}}
+ const aim=goal(career),post=dlgOpen?null:nextBarrier();
+ dropThird.hidden=!post||riders.length<3||Math.abs(P.v)>1;
+ const head=aim?'<small class="goal">🎯 '+esc(aim.label)+(aim.target>1?' · '+(Math.floor(aim.now*10)/10).toLocaleString('fr-FR')+' / '+aim.target.toLocaleString('fr-FR'):'')+'</small>':career.grade<4?'<small class="goal">🎯 Encore une course pour ta promotion</small>':'';
+ const alert=post?'<small class="police">👮 Contrôle à '+Math.round(post.d/5)*5+' m · 40 km/h et 2 passagers maximum</small>':'';
+ const html=head+alert+arrow+txt+(reminder?'<small class="turnHint">'+esc(reminder)+'</small>':'');if(html!==lastMission){$('mission').innerHTML=html;lastMission=html}}
 const placeLayer=add('div',{id:'places'});
 const placeBadges=Array.from({length:6},()=>{
  const badge=doc.createElement('div');badge.hidden=true;placeLayer.appendChild(badge);return badge;
@@ -2085,35 +2201,24 @@ const restartNow=add('button',{id:'restartNow',class:'card'},'Recommencer');
 restartNow.onclick=()=>{
  if(!P.started||ended)return;
  const old=paused;pause(true);
- if(window.confirm('Recommencer à 6 h avec 1 000 FCFA et effacer cette partie ?')){
-  P.started=false;localStorage.removeItem(key);location.reload();
+ if(window.confirm('Recommencer à 6 h avec 1 000 FCFA et effacer cette partie ? Tu gardes ton grade.')){
+  P.started=false;writeSave(null);location.reload();
  }else pause(old);
 };
+let lowWarned=false;
 function streetEvents(){
  if(dlgOpen||settling||P.errand||ended)return;
- if(P.pendingPolice){
-  P.v=0;
-  dialog(support,'Contrôle de police','Le contrôle coûte 500 FCFA dans le jeu. Si tu ne paies pas, la moto est saisie.',[
-   {t:P.money>=500?'Payer 500 FCFA':'Solde insuffisant',f:()=>{
-    if(P.money<500)return gameOver('Moto saisie au contrôle de police.');
-    pay(-500);P.pendingPolice=false;closeDlg();saveTown();
-   }},{t:'Refuser',f:()=>gameOver('Moto saisie au contrôle de police.')}]);
-  return;
- }
  if(P.minutes>=P.dueDay*1440){
   const day=P.dueDay++,income=P.receipts,out=P.expenses;
   const paid=Math.min(Math.max(0,P.money),500+P.arrears);
   pay(-paid);P.arrears+=500-paid;
-  P.receipts=P.expenses=0;saveTown();
+  P.receipts=P.expenses=0;careerEvent({type:'day',paid:P.arrears===0});
   if(P.arrears>=1500)return gameOver('Le propriétaire reprend sa moto après 1 500 FCFA de versements impayés.');
-  dialog(support,'Bilan du jour '+day,'Recettes '+fmt(income)+' · Dépenses '+fmt(out)+'<br>Versement au propriétaire '+fmt(paid)+' · Reste dû '+fmt(P.arrears),[{t:'Continuer',f:closeDlg}]);return;
+  dialog(support,'Bilan du jour '+day,'Recettes '+fmt(income)+' · Dépenses '+fmt(out)+'<br>Versement au propriétaire '+fmt(paid)+' · Reste dû '+fmt(P.arrears)+(P.arrears>=1000?'<br><b>Encore un versement manqué et il reprend sa moto.</b>':''),[{t:'Continuer',f:closeDlg}]);return;
  }
- if(P.minutes<P.nextEvent||Math.abs(P.v)<2)return;
- P.nextEvent=P.minutes+45+Math.random()*90;
- if(Math.random()<.55){P.pendingPolice=true;saveTown();streetEvents();return}
- const lost=Math.min(Math.max(0,P.money),100+50*Math.floor(Math.random()*5));
- pay(-lost);P.v=0;saveTown();
- dialog(support,'Agression','On t’a pris '+fmt(lost)+'. Tu reprends ton souffle au bord de la route.',[{t:'Repartir',f:closeDlg}]);
+ if(P.fuel>0&&P.fuel<12&&P.money<150&&!lowWarned){lowWarned=true;notices.push('<b style="color:#c0392b">Attention</b>Réservoir et poche presque vides. Sans essence ni argent, la partie se termine.')}
+ if(P.fuel>25)lowWarned=false;
+ checkBarriers();
 }
 function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/1000,0,1),dt=Math.min(.05,elapsed);last=now;fr++;
  if(ended||paused||!P.started)return;
@@ -2124,7 +2229,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
   advanceTrip(elapsed);return;
  }
  if(now-lastSave>4000){saveTown();lastSave=now}
- streetEvents();if(ended)return;updateDay(dlgOpen?0:elapsed);streetArt.update(dt,1-sky.material.uniforms.day.value);
+ streetEvents();if(ended)return;careerScene();if(paused)return;updateDay(dlgOpen?0:elapsed);streetArt.update(dt,1-sky.material.uniforms.day.value);
  if(!adviser&&dlgOpen!==support)drive(dt);
  if(P.loss||broke()){gameOver();return}
  updatePushing();roadFeedback(dt);
@@ -2151,5 +2256,5 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
  if(window.__camHook)window.__camHook(cam,{P,peds,clients,taxis,bike});
  rd.render(sc,cam)}
 $('money').textContent=fmt(P.money);showRep();requestAnimationFrame(frame);
-window.__bl={streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,COPS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen}};
+window.__bl={COPS,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen}};
 })();

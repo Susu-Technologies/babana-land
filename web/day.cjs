@@ -30,6 +30,8 @@ try{
  await p.waitForFunction(()=>__bl.P.money<1&&!__bl.walking);
  console.log(await p.innerText('#clock'),await p.innerText('#fuelPct'));
  assert(await p.evaluate(()=>__bl.P.money>=0&&Math.abs(__bl.P.fuel-10)<.1&&__bl.rider.visible));
+ // Minuit : le bilan du jour s'affiche avant de pouvoir repartir.
+ await p.locator('#dlg button').filter({hasText:'Continuer'}).click();
  await p.evaluate(()=>Object.assign(__bl.P,{money:10,fuel:0}));
  for(const label of ['Entraide','Crédit du collègue','Accepter'])await p.locator('#dlg button').filter({hasText:label}).click();
  await p.waitForFunction(()=>__bl.P.fuel===10&&__bl.P.minutes>1440);

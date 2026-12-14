@@ -5,7 +5,11 @@
 - **Cap fixé, aucun code modifié.** Conception « Un Mvog-Mbi vivant » écrite dans `docs/superpowers/specs/`, feuille de route refaite en cinq étapes.
 - **Avis croisés.** Codex et un second agent ont lu le code séparément. Constats communs : pas de but à long terme, pénalités tirées au hasard, circulation sans priorité aux carrefours, vendeurs purement décoratifs.
 - **Retours de Steve.** Voitures trop carrées ; vendeurs de plantain braisé et prunes et de fried rice à ajouter.
-- **Point d'attention.** Le dossier `web/`, qui contient la version jouable, n'est pas encore dans git.
+- **`web/` est dans git**, sur la branche `mvog-mbi-vivant`.
+- **Étape 1 codée : la carrière.** Cinq grades, un objectif affiché à la fois, scène de promotion, gilet par grade. Le grade survit à la fin de partie. Les anciennes parties sont converties. Mama Rose attend dès le troisième grade et se souvient de la dernière course.
+- **Police.** Barrages visibles et annoncés à la place des contrôles et agressions tirés au hasard. Refuser coûte 20 minutes et une demi-étoile, sans terminer la partie.
+- **Corrigé.** La gare routière était inaccessible par la route, ce qui aurait bloqué le quatrième grade. Sur téléphone, « Recommencer » ne chevauche plus le klaxon.
+- **Tests.** Au départ, 3 scénarios sur 15 échouaient à cause du contrôle aléatoire. Le test de fin de journée a aussi été adapté au bilan du soir. Reste à faire : essai par Steve et mesure sur un vrai téléphone.
 
 ## 2026-12-11
 

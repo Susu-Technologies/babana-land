@@ -9,6 +9,6 @@
     "build": "node build.cjs",
     "unit": "node --test tests/*.test.mjs",
     "start": "node build.cjs && python -m http.server 8137 --bind 127.0.0.1 --directory dist",
-    "test": "node verify.cjs && node verify.cjs file && node verify.cjs file 2d"
+    "test": "npm run unit && node verify.cjs && node verify.cjs file && node verify.cjs file 2d && node career.cjs && node career.cjs phone && node police.cjs"
   }
 }

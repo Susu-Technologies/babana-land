@@ -3,8 +3,8 @@ const count=(id,label,stat,target)=>({id,label,target,value:c=>c.stats[stat]});
 
 export const GRADES=[
  {name:'Débutant',vest:0xffe329,perk:'',goals:[
-  count('refuel','Fais le plein dans une station','refuels',1),
   count('first','Réussis ta première course','rides',1),
+  count('refuel','Mets de l’essence dans ta moto','refuels',1),
   count('earn','Gagne 1 000 FCFA avec tes courses','earned',1000)]},
  {name:'Benskineur',vest:0xff8a1f,perk:'Courses plus longues et colis fragiles.',goals:[
   count('market','Dépose un client au marché','market',1),
@@ -18,7 +18,7 @@ export const GRADES=[
   count('rep','Atteins 4 étoiles de réputation','bestRep',4),
   count('owner','Paie le propriétaire 3 jours de suite','bestStreak',3),
   count('parcel','Porte le colis de Mama Rose à la gare routière','parcels',1)]},
- {name:'Légende de Mvog-Mbi',vest:0x8a3fb0,perk:'Tout le quartier te salue. La route de Mokolo t’attend.',goals:[]}
+ {name:'Légende de Mvog-Mbi',vest:0x8a3fb0,perk:'Tout le quartier te salue. Mokolo t’attend, il ouvrira bientôt.',goals:[]}
 ];
 
 export const newStats=()=>({refuels:0,rides:0,earned:0,market:0,haggled:0,clean:0,controls:0,bestRep:0,paidStreak:0,bestStreak:0,parcels:0});
