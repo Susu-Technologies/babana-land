@@ -1,0 +1,53 @@
+
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
+const names=['f1','m1','f2','m2','f3'],sizes=[2511400,1626188,2748872,1662788,2427400],got=names.map(()=>0);
+const total=sizes.reduce((a,b)=>a+b,0),bar=document.getElementById('lbar'),txt=document.getElementById('ltxt');
+const show=()=>{const n=got.reduce((a,b)=>a+b,0);bar.style.width=Math.min(100,n/total*100)+'%';txt.textContent=(n/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' Mo'};
+const manager=new THREE.LoadingManager();
+if(window.pack)manager.setURLModifier(path=>path.endsWith('colormap.png')?pack.colormap:path);
+const loader=new GLTFLoader(manager);
+function loadAsset(n,progress){
+ if(!window.pack)return loader.loadAsync(url(n),progress);
+ const buf=Uint8Array.from(atob(pack[n]),c=>c.charCodeAt(0));
+ progress?.({loaded:buf.length});
+ return loader.parseAsync(buf.buffer,'');
+}
+const url=n=>'models/'+n+'.glb';
+try{
+  const models=await Promise.all(names.map((n,k)=>loadAsset(n,e=>{got[k]=e.loaded;show()})));
+  // La scène est rendue en sortie linéaire : on garde les couleurs des textures telles quelles.
+  for(const g of models)g.scene.traverse(o=>{if(o.isMesh){for(const m of[].concat(o.material)){for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}m.envMapIntensity=0;if(/Chain|Gold/.test(m.name))m.metalness=.4;else{m.metalness=0;m.color.multiplyScalar(/Superhero/i.test(m.name)?1.6:/Eye/i.test(m.name)?1:1.15)}}}});
+  // Style choisi (bouton en haut) : 3D cartoon (ombres en aplats + contour) ou 2D carton.
+  let style='3d';try{style=localStorage.getItem('bl-style')||'3d'}catch(e){}
+  const grad=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+  const ink=new THREE.MeshBasicMaterial({color:0x1b120c,side:THREE.BackSide});
+  ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * 0.011;')};
+  for(const g of models){const add=[];g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;
+    o.material=[].concat(o.material).map(m=>{const t=new THREE.MeshToonMaterial({map:m.map||null,color:m.color,gradientMap:grad,transparent:m.transparent,alphaTest:m.alphaTest});t.name=m.name;return t});
+    if(o.material.length===1)o.material=o.material[0];
+    if(!/^Eye/.test(o.name)){const ol=new THREE.SkinnedMesh(o.geometry,ink);ol.name=o.name+'_ink';ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;add.push([o.parent,ol])}});
+    for(const[p,ol]of add)p.add(ol)}
+  const fleet={};
+  txt.textContent='Préparation des véhicules…';
+  await Promise.all(['taxi','sedan','van','suv','hatchback-sports','motorcycle'].map(async name=>{
+    const {scene}=await loadAsset(name);
+    scene.traverse(o=>{
+      if(!o.isMesh)return;
+      o.castShadow=true;
+      for(const m of [].concat(o.material)){
+        if(m.map)m.map.encoding=THREE.LinearEncoding;
+        m.metalness=0;
+      }
+    });
+    fleet[name]=scene;
+  }));
+  window.THREE=THREE;window.BL={models,clone,style,fleet};
+  const script=document.createElement('script');
+  if(window.pack)script.textContent=window.townSource;
+  else script.src=window.MVOG?'town.js':'game.js';
+  script.onload=()=>document.getElementById('load')?.remove();
+  script.onerror=()=>{txt.textContent='Chargement impossible. Recharge la page.'};
+  document.body.appendChild(script);if(window.pack)script.onload();
+}catch(err){txt.textContent='Échec du chargement • '+err.message;console.error(err)}

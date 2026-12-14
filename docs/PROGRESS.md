@@ -1,5 +1,29 @@
 # Journal de progression
 
+## 2026-12-14
+
+- **Cap fixé, aucun code modifié.** Conception « Un Mvog-Mbi vivant » écrite dans `docs/superpowers/specs/`, feuille de route refaite en cinq étapes.
+- **Avis croisés.** Codex et un second agent ont lu le code séparément. Constats communs : pas de but à long terme, pénalités tirées au hasard, circulation sans priorité aux carrefours, vendeurs purement décoratifs.
+- **Retours de Steve.** Voitures trop carrées ; vendeurs de plantain braisé et prunes et de fried rice à ajouter.
+- **Point d'attention.** Le dossier `web/`, qui contient la version jouable, n'est pas encore dans git.
+
+## 2026-12-11
+
+- **Première course jouable.** Aïcha fait signe à côté du départ et propose un trajet court jusqu'au Carrefour. L'initiation présente les commandes, le client et l'arrivée au fil des actions. Elle peut être passée à tout moment. Les clients négocient en français camerounais et les passagers réagissent à la prise en charge, aux freinages, chocs, virages, excès de vitesse et à l'arrivée. Les groupes du trottoir alternent discussions, saluts et danse.
+- **Personnages et conduite.** Les capsules suivent la corpulence et les bulles suivent la hauteur animée des coiffures. La selle arrière, la position du bassin de m2, la prise du guidon et la caméra ont été recalées. Les créoles rejoignent les lobes, les branches des lunettes suivent l'os de tête et les carnations ont retrouvé des tons bruns chauds au soleil et à l'ombre. Les GLB et le générateur Blender conservent les modèles d'origine.
+- **Lecture sur téléphone.** Commandes et textes agrandis, flèche GPS à plat, petite secousse sur les chocs et reçu d'arrivée avec total, prix de la course, pourboire et confort. Le signal de paiement réutilise un son Kenney CC0 déjà présent.
+- **Piétons à distance.** Traits fins et ombres supprimés à partir de 16 m, animation à environ 12 Hz jusqu'à 32 m, pose figée jusqu'à 48 m puis modèle masqué. Mesure Godot Mobile en 1280 × 720 avec un personnage seul, en triangles / appels de dessin visibles. Les mesures « avant » conservent le LOD de maillage de l'import Godot avec tous les accessoires affichés.
+
+  | Modèle | À 5 m, détail complet | À 22 m, avant → après | À 52 m, avant → après |
+  |---|---:|---:|---:|
+  | f1 | 18 938 / 11 | 7 018 / 11 → 6 970 / 8 | 2 854 / 11 → 0 / 0 |
+  | m1 | 17 184 / 9 | 5 472 / 9 → 5 408 / 8 | 2 218 / 9 → 0 / 0 |
+  | f2 | 17 504 / 15 | 5 452 / 15 → 5 368 / 9 | 1 782 / 15 → 0 / 0 |
+  | m2 | 18 150 / 10 | 5 014 / 10 → 4 986 / 9 | 2 370 / 10 → 0 / 0 |
+  | f3 | 17 760 / 12 | 4 412 / 12 → 4 336 / 8 | 1 788 / 12 → 0 / 0 |
+
+- **Validation Windows, Godot 4.3 Mono.** Compilation sans erreur ni avertissement. Import, `--autotest` et `--screenshots` sortent avec le code 0. Les 22 captures à 720p incluent l'acceptation tactile simulée et le reçu de la première course. Mesures de référence retrouvées au repos (0,006 m/s), à l'accélération (43,2 km/h après 4 s) et au freinage (1,57 s, ≈ 0,78 g). Bordure à 20 km/h mesurée à 14,2 km/h après le choc. Les réactions du passager et le risque aléatoire de chute sont observés en essai. Le rendu, les performances et le son sur un téléphone restent à vérifier.
+
 ## 2026-12-10
 
 - **Finitions des vêtements** (`godot/tools/characters/chibify.py`) : ourlets nets (bords lissés le long de la boucle, petits triangles isolés supprimés, épaisseur rentrée vers le corps), bas du t-shirt remonté au-dessus de l'entrejambe, semelles plates avec une découpe franche semelle/dessus, épaules adoucies. Les cinq GLB sont régénérés. Le « ! » des clients est monté à 2,05 m. APK debug réexporté (`godot/build/BananaLand.apk`, 119 Mo). Reste visible : un petit trou de manche à l'épaule quand le bras est levé (pilote au guidon) ; APK pas encore testé sur téléphone.

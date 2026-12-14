@@ -1,0 +1,31 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land</title>
+<meta name="theme-color" content="#102e30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+#load{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#102e30;color:#fff7e6;font:600 17px system-ui,-apple-system,Roboto,sans-serif;text-align:center;padding:20px}
+#load h1{margin:0;font-size:44px;color:#ffd23f;text-shadow:3px 3px 0 #000}
+#load .b{width:min(72vw,320px);height:10px;background:#553;border-radius:5px;overflow:hidden}
+#load i{display:block;height:100%;width:0;background:#ffd23f;transition:width .2s}
+#load small{font-weight:400;opacity:.8}
+</style></head><body>
+<div id="load"><h1>Banana Land</h1><div>Chargement des personnages…</div><div class="b"><i id="lbar"></i></div><small id="ltxt">0 Mo</small></div>
+
+
+<script>
+if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){
+ const previous=navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(previous)location.reload()});
+ navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
+addEventListener('error',e=>{
+ if(!e.message)return;
+ const msg=document.createElement('p');
+ msg.style='position:fixed;inset:20% 10% auto;background:#fff4da;color:#422;padding:24px;z-index:200';
+ msg.textContent='Banana Land • '+e.message+' (ligne '+e.lineno+')';
+ document.body.appendChild(msg);
+});
+</script>
+<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Utilise le fichier autonome Banana-Land.html ou ouvre le jeu depuis son serveur.'"></script>
+</body></html>

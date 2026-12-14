@@ -1,0 +1,32 @@
+﻿#title{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:6vw;background:radial-gradient(circle at 68% 43%,#ffda64 0 19vmin,transparent 19.2vmin),linear-gradient(168deg,#175455 0%,#102e30 68%,#0c2225 68%);overflow:hidden}
+#title section{position:relative;z-index:1}
+#title img{height:85vh;max-width:39vw;object-fit:contain;transform:rotate(4deg);filter:drop-shadow(10px 12px 0 #081d2166)}
+#title strong{font-size:clamp(10px,1.7vmin,16px);letter-spacing:.22em;color:#9fe3ca}
+#title h1{font:italic 1000 min(12vh,10vw)/.84 system-ui;letter-spacing:-.075em;transform:rotate(-4deg);color:#ffcc39;text-shadow:0 .065em #ac4926,0 .11em #071b21;margin:4vh 0}
+#title span{color:#fff4d9;font-size:1.34em}
+#title p{line-height:1.5;font-size:clamp(13px,2.25vmin,22px);margin-bottom:4vh}
+button,#mm{cursor:pointer}
+#title button{display:block;font:bold clamp(16px,2.5vmin,24px) system-ui;background:#ffcd42;color:#102e30;border:0;padding:1.6vh 3vw;border-radius:100px;box-shadow:0 5px #c36330}
+#title #help{font-size:14px;background:none;color:white;box-shadow:none;padding-left:0;margin-top:1vh}
+#dlg{z-index:60;max-height:94vh;overflow:auto;touch-action:pan-y;box-shadow:0 0 0 100vmax #061b20aa}
+#dp{white-space:pre-line}
+.p,#pause{background:#09282be6;border:1px solid #ffffff30}
+#toast{top:32%;width:max-content}
+@media(pointer:fine){.btn,#joy{display:none}#objp{bottom:16px}}
+@media(max-width:600px) and (orientation:portrait){
+#title{justify-content:start;padding:6vw;background-position:25vw 0;background-color:#123b3c}
+#title h1{font-size:14vw}
+#title img{position:absolute;right:-3vw;bottom:7vh;height:53vh}
+#title p{width:54vw}
+}
+@media(max-width:520px),(max-height:500px){
+#mm{width:94px;height:94px}#pause{right:109px}#tgt{top:106px!important}
+#stats,#objp{font-size:11px;padding:5px;max-width:43vw}
+#toast{top:42%;font-size:13px;pointer-events:none}
+}
+@media(max-height:500px){#objp{top:8px;left:32%;bottom:auto;max-width:32vw}#hrn{bottom:105px;right:8px}#gas{width:78px;height:78px;bottom:12px}}
+#title{background-repeat:no-repeat} @media(max-width:600px) and (orientation:portrait){#title{background:radial-gradient(circle at 84% 51%,#ffda64 0 20vw,transparent 20.2vw),linear-gradient(168deg,#175455,#102e30 68%,#0c2225 68%)}}
+#gps{position:fixed;top:10%;left:calc(50% - 24px);width:48px;height:48px;border-radius:50%;background:#102e30cc;pointer-events:none}
+@media(max-width:520px){#gps{top:18%}}
+@media(max-height:500px){#gps{top:20%}}
+#audioClassic{position:fixed;right:166px;top:54px;background:#102e30;color:white;padding:8px;border:0;border-radius:8px}@media(max-width:520px),(max-height:500px){#audioClassic{right:108px;font-size:11px}}
