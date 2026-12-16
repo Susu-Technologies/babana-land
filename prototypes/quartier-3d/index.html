@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Banana Land – Mvog-Mbi en 3D</title>
+<meta name="claude:search" content="A 3D cartoon diorama of a Cameroonian neighbourhood for the Banana Land moto-taxi game: red laterite roads, a roundabout, bus station, fuel station, church, garage, market with colourful umbrellas, pharmacy and school, tin-roof houses, palm and mango trees, yellow taxis, under golden evening light. Orbit around it or ride along the main road on a moto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* VOICE: chaleureux, ensoleillé, bande dessinée camerounaise
+   IDEA: une maquette de quartier peinte, vue comme une carte postale de fin d'après-midi
+   PICTURE: la scène 3D plein écran, rien devant sauf une cartouche et trois boutons
+   COLOUR and TYPE: latérite #c8562a, crème #fff3d6, encre #2a1a10, jaune taxi #ffcf33 ; Baloo 2
+   LAYOUT: cartouche en haut à gauche, boutons en bas au centre, empilés sur téléphone */
+:root{color-scheme:light;--ink:#2a1a10;--cream:#fff3d6;--sun:#ffcf33}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f6c98a;font:16px/1.4 "Baloo 2",system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.card{position:fixed;left:12px;top:12px;background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:8px 14px;max-width:min(78vw,360px)}
+.card h1{margin:0;font-size:26px;line-height:1.05;color:#e0a100;-webkit-text-stroke:1px var(--ink);text-shadow:2px 2px 0 var(--ink)}
+.card p{margin:2px 0 0;font-size:14px}
+.bar{position:fixed;left:8px;right:8px;bottom:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{min-height:44px;padding:6px 16px;border:3px solid var(--ink);border-radius:22px;background:var(--cream);color:var(--ink);font:700 16px "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sun)}
+button:focus-visible{outline:3px solid #1e7fd6;outline-offset:2px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f6c98a;font-weight:700;font-size:20px;z-index:5}
+@media(max-width:600px){.card h1{font-size:21px}.bar{bottom:10px;left:8px;right:8px;transform:none;width:auto;gap:6px}button{font-size:15px;padding:6px 12px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="load">Construction du quartier…</div>
+<div class="card"><h1>Banana Land</h1><p>Mvog-Mbi, fin d'après-midi. Fais tourner la vue avec le doigt ou la souris.</p></div>
+<div class="bar"><button id="bOrbit" aria-pressed="true">Vue d'ensemble</button><button id="bMoto" aria-pressed="false">Vue moto</button><button id="bTour" aria-pressed="false">Tour auto</button></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(20261211);
+const R=(a,b)=>a+(b-a)*rnd(), pick=a=>a[(rnd()*a.length)|0];
+const rd=new THREE.WebGLRenderer({antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,1.75));rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(rd.domElement);
+const sc=new THREE.Scene();sc.fog=new THREE.Fog(0xf6d29e,520,1500);
+const cam=new THREE.PerspectiveCamera(50,1,1,3000);cam.position.set(-150,190,300);
+const ctl=new OrbitControls(cam,rd.domElement);ctl.target.set(0,0,0);ctl.maxPolarAngle=1.42;ctl.minDistance=30;ctl.maxDistance=700;ctl.enableDamping=true;
+// ---------- lumière dorée
+sc.add(new THREE.HemisphereLight(0xffe6b8,0x8a4524,1.5));
+const sun=new THREE.DirectionalLight(0xffc47a,3.2);sun.position.set(-260,220,-120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-280,right:280,top:280,bottom:-280,near:10,far:900});sun.shadow.bias=-.0006;sc.add(sun);
+{const g=new THREE.SphereGeometry(1500,32,16),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{},
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 top=vec3(.42,.68,.92),hor=vec3(1.,.86,.55);gl_FragColor=vec4(mix(hor,top,smoothstep(-.02,.45,h)),1.);}'});sc.add(new THREE.Mesh(g,m))}
+// ---------- matériaux dessin animé + contour
+const grad=new THREE.DataTexture(new Uint8Array([95,175,255]),3,1,THREE.RedFormat);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+const toon=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+function ink(w,box){const m=new THREE.MeshBasicMaterial({color:0x2a1a10,side:THREE.BackSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`
+ vec4 mvPosition=vec4(transformed,1.);vec3 d=${box?'sign(position)':'normal'};
+ #ifdef USE_INSTANCING
+  mvPosition=instanceMatrix*mvPosition;mat3 im=mat3(instanceMatrix);
+  ${box?'d=normalize(im[0])*d.x+normalize(im[1])*d.y+normalize(im[2])*d.z;':'d=normalize(im*d);'}
+ #endif
+ mvPosition.xyz+=d*${w.toFixed(3)};mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};return m}
+const INKB=ink(.18,true),INKS=ink(.14,false),INKS2=ink(.05,false);
+function inst(geo,mat,list,{outline=INKB,shadow=true,colors}={}){const n=list.length;if(!n)return;const a=new THREE.InstancedMesh(geo,mat,n),o=outline&&new THREE.InstancedMesh(geo,outline,n);
+ list.forEach((m,i)=>{a.setMatrixAt(i,m);o&&o.setMatrixAt(i,m);colors&&a.setColorAt(i,new THREE.Color(colors[i]))});a.castShadow=a.receiveShadow=shadow;sc.add(a);o&&sc.add(o);return a}
+const M4=(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+// ---------- topographie : vallée plate (la ville) entourée de collines
+const noise=(x,z)=>Math.sin(x*.013+1.7)*Math.cos(z*.011)+.5*Math.sin(x*.031+z*.027)+.25*Math.cos(x*.07-z*.05);
+const height=(x,z)=>{const d=Math.hypot(x*.9,z*1.15),k=Math.max(0,d-250)/260;return k*k*120*(1+.35*noise(x,z))+Math.max(0,noise(x*1.5,z*1.5))*k*20};
+{const g=new THREE.PlaneGeometry(2400,2400,200,200);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];const lat=new THREE.Color(0xb9603a),lat2=new THREE.Color(0xc98250),grn=new THREE.Color(0x5c9a3a),grn2=new THREE.Color(0x3f7f34),c=new THREE.Color();
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=height(x,z);p.setY(i,h);const n=noise(x*2.3,z*2.1),hill=Math.min(1,Math.max(0,(Math.hypot(x*.9,z*1.15)-235)/40));
+  c.copy(lat).lerp(lat2,.5+.5*Math.sin(x*.05+z*.04));if(n>.25&&!hill)c.lerp(grn,.8);c.lerp(n>0?grn:grn2,hill);col.push(c.r,c.g,c.b)}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,toon(0xffffff,{vertexColors:true}));m.receiveShadow=true;sc.add(m)}
+// ---------- routes (goudron) et pistes (latérite)
+const ROADS={main:[[-330,240],[-210,150],[-120,95],[-50,38],[0,0],[42,-36],[92,-70],[150,-96],[215,-150],[300,-230]],
+ west:[[0,0],[-60,-14],[-140,-26],[-230,-20],[-330,-50]],north:[[0,0],[-8,-62],[2,-125],[-25,-190],[-60,-290]],south:[[0,0],[34,40],[70,92],[112,150],[150,260]]};
+const TRACKS=[[[92,-70],[100,-20],[140,10],[200,20]],[[-120,95],[-90,140],[-60,200]],[[-140,-26],[-150,-90],[-120,-150]],[[70,92],[120,70],[180,90]],[[-50,38],[-20,90],[-40,160]],[[2,-125],[60,-140],[110,-130]]];
+const curves={};const roadPts=[];
+function ribbon(pts,w,y,mat,dash){const cv=new THREE.CatmullRomCurve3(pts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'catmullrom',.4);const N=Math.ceil(cv.getLength()/2),pos=[],idx=[],dpos=[];
+ for(let i=0;i<=N;i++){const t=i/N,p=cv.getPointAt(t),tg=cv.getTangentAt(t),nx=-tg.z,nz=tg.x;roadPts.push([p.x,p.z,w]);pos.push(p.x+nx*w/2,y,p.z+nz*w/2,p.x-nx*w/2,y,p.z-nz*w/2);
+  if(i<N)idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);if(dash&&i%6<3)dpos.push([p.x,p.z,Math.atan2(tg.x,tg.z)])}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;sc.add(m);
+ if(dash)inst(new THREE.BoxGeometry(.5,.05,3.4),toon(0xfff8e8),dpos.map(([x,z,a])=>M4(x,y+.03,z,1,1,1,a)),{outline:false,shadow:false});return cv}
+const asphalt=toon(0x55545c,{side:THREE.DoubleSide}),dirt=toon(0xa9482a,{side:THREE.DoubleSide}),curb=toon(0xd8cbb4,{side:THREE.DoubleSide});
+for(const k in ROADS){ribbon(ROADS[k],14,.32,curb);curves[k]=ribbon(ROADS[k],11,.4,asphalt,true)}
+TRACKS.forEach(t=>ribbon(t,7,.2,dirt));
+// rond-point
+{const g=new THREE.CylinderGeometry(13,13,.8,40);const r=new THREE.Mesh(g,toon(0xd8cbb4));r.position.y=.6;sc.add(r);const gr=new THREE.Mesh(new THREE.CylinderGeometry(11.5,11.5,.9,40),toon(0x6fb34a));gr.position.y=.8;gr.receiveShadow=true;sc.add(gr);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,16,10),toon(0x6b6b70));pole.position.y=8.5;pole.castShadow=true;sc.add(pole);
+ for(const a of[0,2.1,4.2]){const arm=new THREE.Mesh(new THREE.BoxGeometry(5,.3,.3),toon(0x6b6b70));arm.position.set(Math.cos(a)*2.4,16,Math.sin(a)*2.4);arm.rotation.y=-a;sc.add(arm);const l=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),new THREE.MeshBasicMaterial({color:0xfff2b0}));l.position.set(Math.cos(a)*4.8,15.6,Math.sin(a)*4.8);sc.add(l)}}
+const nearRoad=(x,z,m)=>roadPts.some(([rx,rz,w])=>Math.abs(rx-x)<w/2+m&&Math.abs(rz-z)<w/2+m&&Math.hypot(rx-x,rz-z)<w/2+m);
+const LABELS=[];
+// ---------- étiquettes (bulles crème comme sur le plan)
+function bubble(text,x,y,z,s=1){const t=canvasTex(512,160,(c,w,h)=>{c.fillStyle='#2a1a10';c.beginPath();c.roundRect(6,10,w-12,h-40,34);c.fill();c.fillStyle='#fff3d6';c.beginPath();c.roundRect(14,16,w-28,h-54,28);c.fill();
+ c.fillStyle='#2a1a10';c.beginPath();c.moveTo(w/2-22,h-32);c.lineTo(w/2,h-4);c.lineTo(w/2+22,h-32);c.fill();c.font='800 50px "Baloo 2",system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2-12)});
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));sp.scale.set(58*s,18*s,1);sp.position.set(x,y,z);sp.renderOrder=9;sc.add(sp);LABELS.push(sp)}
+// ---------- bâtiments génériques : murs pastel + toit de tôle rouillée
+const roofTex=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#a5532d';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){c.fillStyle='#c4703f';c.fillRect(x,0,3,h);c.fillStyle='#7d3d22';c.fillRect(x+5,0,2,h)}for(let i=0;i<14;i++){c.fillStyle=`rgba(${120+i*5},60,30,.35)`;c.fillRect(rnd()*w,rnd()*h,18,10)}});roofTex.wrapS=roofTex.wrapT=THREE.RepeatWrapping;
+const roofGeo=(()=>{const s=new THREE.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,.5);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);g.rotateY(Math.PI/2);
+ const uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)*3+p.getZ(i)*3,p.getY(i)*4);return g})();
+const box=new THREE.BoxGeometry(1,1,1);box.translate(0,.5,0);
+const WALLS=[0xf6e7c8,0xf2c6b4,0xbfe0e8,0xcfe8c0,0xf4d58d,0xe9b7c9,0xffffff,0xd8c3a5];
+const walls=[],wcol=[],roofs=[],doors=[],wins=[];
+function house(x,z,w,d,h,a,roofScale=1){walls.push(M4(x,height(x,z),z,w,h,d,a));wcol.push(pick(WALLS));roofs.push(M4(x,height(x,z)+h,z,w*1.12,h*.55*roofScale,d*1.15,a));
+ const c=Math.cos(a),s=Math.sin(a);doors.push(M4(x+s*(d/2+.05),height(x,z),z+c*(d/2+.05),1.4,2.4,.15,a));for(const o of[-w/3,w/3])wins.push(M4(x+s*(d/2+.06)+c*o,height(x,z)+1.5,z+c*(d/2+.06)-s*o,1.3,1.1,.12,a))}
+// ---------- lieux du plan (image 6)
+const LAND=[];const land=(n,x,z,r)=>{LAND.push([x,z,r]);bubble(n,x,38,z)};
+// Gare routière : grand abri bleu + bus colorés
+land('Gare routière',-140,-80,48);
+{inst(box,toon(0x3d7fd1),[M4(-140,7,-92,70,1.2,16)]);for(const x of[-170,-150,-130,-110])inst(new THREE.CylinderGeometry(.5,.5,7,8),toon(0xdddddd),[M4(x,0,-86,1,1,1)],{outline:INKS});
+ const busC=[0xe8432e,0x2fa6e0,0xf3c614,0xe05aa8,0x4cbf4a,0xff8a1f];const bus=[],bc=[];for(let i=0;i<6;i++){bus.push(M4(-172+i*12,0,-70+(i%2)*4,6,5.5,16,0));bc.push(busC[i])}
+ inst(box,toon(0xffffff),bus,{colors:bc});const bw=[];bus.forEach((m,i)=>bw.push(M4(-172+i*12,3,-70+(i%2)*4,6.1,1.6,14)));inst(box,toon(0x223344),bw,{outline:false})}
+// Station-service : auvent rouge et blanc, pompes, boutique, totem
+land('Station',-48,-52,30);
+{inst(box,toon(0xffffff),[M4(-48,8,-52,26,1.6,16)]);inst(box,toon(0xd92b2b),[M4(-48,9.6,-52,26.2,.9,16.2)],{outline:false});for(const x of[-58,-38])inst(new THREE.CylinderGeometry(.7,.7,8,10),toon(0xffffff),[M4(x,0,-52,1,1,1)],{outline:INKS});
+ inst(box,toon(0xd92b2b),[M4(-54,0,-52,1.6,2.4,1.2),M4(-42,0,-52,1.6,2.4,1.2)]);house(-48,-70,20,9,5,0);inst(box,toon(0xd92b2b),[M4(-26,0,-40,2,16,2)]);inst(box,toon(0xffffff),[M4(-26,13,-40,5,4,.8)])}
+// Église : murs blancs, toit rouge, clocher et croix
+land('Église',48,-112,26);
+{inst(box,toon(0xfbf6ec),[M4(48,0,-112,14,9,28,.15),M4(46.2,0,-98,7,20,7,.15)]);inst(roofGeo,toon(0xb5402a),[M4(48,9,-112,15,8,29,.15)]);inst(new THREE.ConeGeometry(5,8,4),toon(0xb5402a),[M4(46.2,24,-98,1,1,1,.15+Math.PI/4)],{outline:INKS});
+ inst(box,toon(0xffd84a),[M4(46.2,28,-98,.6,5,.6,.15),M4(46.2,30,-98,3,.6,.6,.15)],{outline:false})}
+// Garage : hangar ouvert, voitures en réparation, pneus
+land('Garage',140,-46,26);
+{inst(box,toon(0xd8d8d8),[M4(140,0,-46,30,1,16),M4(126,0,-46,1.2,9,16),M4(154,0,-46,1.2,9,16),M4(140,0,-54,30,9,1.2)]);inst(box,toon(0x7f8a99),[M4(140,9,-46,32,1,18)]);
+ const cc=[0x2f6fd1,0xd13b2f,0xf2f2f2,0x29a36a];inst(box,toon(0xffffff),cc.map((c,i)=>M4(130+i*7,0,-42+(i%2)*3,4,2.6,7.5)),{colors:cc});
+ for(let i=0;i<6;i++)inst(new THREE.TorusGeometry(.9,.4,8,14),toon(0x1d1d1d),[M4(156+(i%2)*2,.9+(i>>1)*.8,-34,1,1,1,0,Math.PI/2)],{outline:false})}
+// Marché : étals en bois + parasols de toutes les couleurs
+land('Marché Mvog-Mbi',72,2,36);
+{const P=[0xe8432e,0x2fa6e0,0xf3c614,0xe05aa8,0x4cbf4a,0xff8a1f,0x7a4fd1,0xffffff],tab=[],um=[],uc=[],pol=[],goods=[],gc=[];
+ for(let i=0;i<7;i++)for(let j=0;j<5;j++){const x=50+i*7.5+R(-1,1),z=-14+j*7.5+R(-1,1);tab.push(M4(x,0,z,4,1.4,3));pol.push(M4(x,0,z,1,1,1));um.push(M4(x,5.4,z,1,1,1,rnd()*3));uc.push(pick(P));
+  for(let k=0;k<3;k++){goods.push(M4(x-1.2+k*1.2,1.7,z,.9,.9,.9));gc.push(pick([0xff8a1f,0xf3c614,0x4cbf4a,0xe8432e]))}}
+ inst(box,toon(0x8b5a32),tab);inst(new THREE.CylinderGeometry(.12,.12,5.4,6),toon(0x666666),pol,{outline:false});
+ inst(new THREE.ConeGeometry(3.6,1.6,8),toon(0xffffff),um,{colors:uc,outline:INKS});inst(new THREE.SphereGeometry(.5,8,6),toon(0xffffff),goods,{colors:gc,outline:false,shadow:false})}
+// Pharmacie : petit bâtiment blanc à bandeau vert + croix
+land('Pharmacie',8,58,20);
+{inst(box,toon(0xffffff),[M4(8,0,58,16,6,11,-.4)]);inst(box,toon(0x22a35a),[M4(8,6,58,16.4,1.4,11.4,-.4)]);const cr=new THREE.Group();for(const[w,h]of[[4,1.3],[1.3,4]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.5),new THREE.MeshBasicMaterial({color:0x29d36a}));cr.add(b)}cr.position.set(4,10,52);cr.rotation.y=-.4;sc.add(cr)}
+// École : deux longs bâtiments, cour, balançoire, clôture
+land('École',150,72,44);
+{house(140,52,40,10,5,.1);house(168,84,10,34,5,.1);inst(box,toon(0xe6d2a8),[M4(140,0,82,44,.25,28,.1)],{outline:false});
+ const f=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;f.push(M4(148+Math.cos(a)*36,0,72+Math.sin(a)*28,.4,1.8,4.5,-a))}inst(box,toon(0xf2f2f2),f,{outline:false});
+ inst(box,toon(0xd13b2f),[M4(128,0,84,.4,5,.4),M4(134,0,84,.4,5,.4),M4(131,5,84,6.4,.4,.4)])}
+// ---------- maisons partout ailleurs (comme sur le plan)
+{let tries=0,n=0;while(n<260&&tries<9000){tries++;const x=R(-300,300),z=R(-240,240);const d=Math.hypot(x*.9,z*1.15);if(d>262)continue;if(nearRoad(x,z,7))continue;if(LAND.some(([lx,lz,r])=>Math.hypot(lx-x,lz-z)<r))continue;
+ if(walls.some(m=>{const e=m.elements;return Math.hypot(e[12]-x,e[14]-z)<13}))continue;
+ let best=0,bd=1e9;for(const[rx,rz]of roadPts){const q=(rx-x)**2+(rz-z)**2;if(q<bd){bd=q;best=Math.atan2(rx-x,rz-z)}}house(x,z,R(7,11),R(6,9),R(3.2,4.4),best);n++}}
+inst(box,toon(0xffffff),walls,{colors:wcol});inst(roofGeo,toon(0xffffff,{map:roofTex}),roofs);inst(box,toon(0x6b3b1e),doors,{outline:false,shadow:false});inst(box,toon(0x2b4a66),wins,{outline:false,shadow:false});
+// ---------- arbres : palmiers, manguiers chargés de fruits, bananiers
+{const trunk=[],crown=[],mango=[],mt=[],fruit=[],ban=[];
+ for(let i=0;i<190;i++){const x=R(-340,340),z=R(-280,280);if(nearRoad(x,z,4)||LAND.some(([lx,lz,r])=>Math.hypot(lx-x,lz-z)<r*.8))continue;if(walls.some(m=>{const e=m.elements;return Math.hypot(e[12]-x,e[14]-z)<7}))continue;
+  const y=height(x,z),t=rnd();if(t<.42){const h=R(11,16),lean=R(-.15,.15);trunk.push(M4(x,y,z,1,h,1,0,0,lean));crown.push(M4(x+Math.sin(-lean)*h,y+h,z,1,1,1,rnd()*6))}
+  else if(t<.78){const s=R(.8,1.3);mt.push(M4(x,y,z,s,s*4.5,s));mango.push(M4(x,y+6*s,z,5.5*s,4.6*s,5.5*s,rnd()*6));for(let k=0;k<7;k++){const a=rnd()*6.3,b=R(.2,1.2);fruit.push(M4(x+Math.cos(a)*5.3*s*Math.cos(b-.6),y+6*s+Math.sin(b-.6)*4.4*s,z+Math.sin(a)*5.3*s*Math.cos(b-.6),.55,.7,.55))}}
+  else ban.push(M4(x,y,z,R(.8,1.2),R(.8,1.2),R(.8,1.2),rnd()*6))}
+ const tg=new THREE.CylinderGeometry(.35,.6,1,7);tg.translate(0,.5,0);inst(tg,toon(0x8a6440),trunk,{outline:INKS2});
+ const leaves=[];for(let k=0;k<8;k++){const l=new THREE.ConeGeometry(1.1,7.5,4,1);l.scale(1,1,.25);l.translate(0,3.75,0);l.rotateZ(-1.95);l.rotateY(k/8*Math.PI*2);leaves.push(l)}
+ inst(mergeGeometries(leaves),toon(0x3f9b3a),crown,{outline:INKS2});
+ const mtg=new THREE.CylinderGeometry(.5,.8,1,7);mtg.translate(0,.5,0);inst(mtg,toon(0x6e4a2c),mt,{outline:INKS2});
+ const blob=new THREE.IcosahedronGeometry(1,1);inst(blob,toon(0x2f8a3a),mango,{outline:INKS});inst(new THREE.SphereGeometry(1,7,5),toon(0xffa21f),fruit,{outline:false,shadow:false});
+ const bl=[];for(let k=0;k<6;k++){const l=new THREE.ConeGeometry(1,6,4,1);l.scale(1,1,.2);l.translate(0,3,0);l.rotateZ(-.7);l.rotateY(k/6*Math.PI*2);l.translate(0,2.5,0);bl.push(l)}const bt=new THREE.CylinderGeometry(.4,.5,3,6);bt.translate(0,1.5,0);bl.push(bt);
+ inst(mergeGeometries(bl.map(g=>g.toNonIndexed?g.toNonIndexed():g)),toon(0x5cb33f),ban,{outline:INKS2})}
+// ---------- ville au loin (en haut à droite du plan)
+{const city=[];for(let i=0;i<46;i++){const x=R(330,620),z=R(-720,-520);city.push(M4(x,height(x,z)-4,z,R(14,26),R(30,90),R(14,26)))}inst(box,toon(0xb7c4d6),city,{outline:false,shadow:false})}
+// ---------- véhicules qui roulent : taxis jaunes, bus, motos
+const movers=[];
+function car(col,len,hgt,top=true){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(4.2,hgt,len),toon(col));b.position.y=hgt/2+.7;b.castShadow=true;g.add(b);const o=new THREE.Mesh(b.geometry,INKB);o.position.copy(b.position);g.add(o);
+ if(top){const c=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.6,len*.5),toon(col));c.position.set(0,hgt+1.5,-len*.08);g.add(c);const w=new THREE.Mesh(new THREE.BoxGeometry(3.7,1.1,len*.46),toon(0x223344));w.position.copy(c.position);w.position.y-=.05;g.add(w)}
+ for(const[sx,sz]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.6,10),toon(0x1d1d1d));wh.rotation.z=Math.PI/2;wh.position.set(sx*2.1,.75,sz*len*.32);g.add(wh)}sc.add(g);return g}
+function moto(vest=0xd9ff2a){const g=new THREE.Group(),blk=toon(0x232323);const parts=[[new THREE.BoxGeometry(.6,1,3.2),0xc42b2b,[0,1.4,0]],[new THREE.CylinderGeometry(.75,.75,.4,12),0x1d1d1d,[0,.75,1.4],1],[new THREE.CylinderGeometry(.75,.75,.4,12),0x1d1d1d,[0,.75,-1.4],1],
+ [new THREE.BoxGeometry(1.1,2.1,.9),vest,[0,2.9,-.2]],[new THREE.SphereGeometry(.62,12,10),0x5a3520,[0,4.4,-.15]],[new THREE.BoxGeometry(.9,1.4,1.1),0x2c3e70,[0,1.9,-.35]],[new THREE.BoxGeometry(1.4,.15,.15),0x232323,[0,2.6,1.2]],[new THREE.SphereGeometry(.64,12,6,0,6.3,0,1.5),0x2f5fa8,[0,4.55,-.15]]];
+ for(const[geo,c,p,rot]of parts){const m=new THREE.Mesh(geo,toon(c));m.position.set(...p);if(rot)m.rotation.z=Math.PI/2;m.castShadow=true;g.add(m);const o=new THREE.Mesh(geo,INKS2);o.position.copy(m.position);o.rotation.copy(m.rotation);g.add(o)}sc.add(g);return g}
+for(let i=0;i<9;i++)movers.push({o:car(0xffcf33,8,2.2),c:curves[pick(['main','main','west','north','south'])],t:rnd(),v:R(.018,.03)*(rnd()<.5?1:-1),lane:3});
+for(let i=0;i<3;i++)movers.push({o:car(pick([0x2fa6e0,0xe8432e,0x4cbf4a]),15,4.8,false),c:curves.main,t:rnd(),v:R(.01,.016)*(rnd()<.5?1:-1),lane:3});
+for(let i=0;i<5;i++)movers.push({o:moto(pick([0xd9ff2a,0xff8a1f,0x2fa6e0])),c:curves[pick(['main','west','south','north'])],t:rnd(),v:R(.025,.04)*(rnd()<.5?1:-1),lane:4.2});
+const hero=moto();const heroM={o:hero,c:curves.main,t:.42,v:.022,lane:2.8};movers.push(heroM);
+// ---------- habitants : tes personnages dessinés, en carton
+{const names=['benskin','vendeuse','etudiante','fonctionnaire','maman','supporter','papa'],tl=new THREE.TextureLoader(),T=names.map(n=>{const t=tl.load('sprites/'+n+'.png');t.colorSpace=THREE.SRGBColorSpace;return t});const AR=[218/534,212/601,179/522,213/562,161/511,188/500,206/525],HH=[1,1.12,.98,1.05,.96,.94,.98];
+ const spots=[[72,2,30,40],[-140,-66,40,28],[150,82,30,24],[48,-90,16,30],[-48,-40,10,16],[8,70,14,8]];const people=[];
+ for(const[cx,cz,w,cnt]of spots)for(let i=0;i<cnt;i++){const k=(rnd()*7)|0,x=cx+R(-w/2,w/2),z=cz+R(-w/3,w/3);if(nearRoad(x,z,1))continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T[k],alphaTest:.5}));const h=3.4*HH[k];sp.center.set(.5,0);sp.scale.set(h*AR[k],h,1);sp.position.set(x,height(x,z)+.2,z);sc.add(sp);people.push([sp,rnd()*6])}
+ for(let i=0;i<70;i++){const p=roadPts[(rnd()*roadPts.length)|0],side=rnd()<.5?-1:1,k=(rnd()*7)|0,x=p[0]+side*(p[2]/2+2.5)+R(-1,1),z=p[1]+R(-1,1);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T[k],alphaTest:.5}));const h=3.4*HH[k];sp.center.set(.5,0);sp.scale.set(h*AR[k],h,1);sp.position.set(x,.3,z);sc.add(sp);people.push([sp,rnd()*6])}
+ window.__people=people}
+// ---------- caméras
+let mode='orbit',snap=false;const btn={orbit:bOrbit,moto:bMoto,tour:bTour};
+function setMode(m){mode=m;snap=m==='moto';LABELS.forEach(l=>l.visible=m!=='moto');for(const k in btn)btn[k].setAttribute('aria-pressed',k===m);ctl.enabled=m!=='moto';ctl.autoRotate=m==='tour';ctl.autoRotateSpeed=.6;if(m!=='moto'){ctl.target.set(0,0,0)}}
+bOrbit.onclick=()=>{setMode('orbit');cam.position.set(-150,190,300)};bMoto.onclick=()=>setMode('moto');bTour.onclick=()=>setMode('tour');
+function resize(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<600?62:50;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ for(const m of movers){const L=m.c.getLength();m.t+=m.v*dt*60/L*40;if(m.t>1){m.t=1;m.v*=-1}if(m.t<0){m.t=0;m.v*=-1}const p=m.c.getPointAt(m.t),tg=m.c.getTangentAt(m.t);const dir=Math.sign(m.v);
+  m.o.position.set(p.x-tg.z*m.lane*dir,.4,p.z+tg.x*m.lane*dir);m.o.rotation.y=Math.atan2(tg.x*dir,tg.z*dir)}
+ for(const[sp,ph]of window.__people)sp.position.y+=Math.sin(now/260+ph)*.004;
+ if(mode==='moto'){const dir=Math.sign(heroM.v);const tg=heroM.c.getTangentAt(heroM.t);tmp.set(hero.position.x-tg.x*dir*11,hero.position.y+5.5,hero.position.z-tg.z*dir*11);if(snap){cam.position.copy(tmp);snap=false}else cam.position.lerp(tmp,Math.min(1,dt*4));tmp2.set(hero.position.x+tg.x*dir*12,3,hero.position.z+tg.z*dir*12);cam.lookAt(tmp2)}
+ else ctl.update();rd.render(sc,cam)}
+requestAnimationFrame(frame);document.getElementById('load').remove();window.__three={sc,cam,setMode};
+}
+</script>
+</body></html>

@@ -1,0 +1,98 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land – Mvog-Mbi</title>
+<meta name="claude:search" content="Banana Land, a 3D moto-taxi driving game set in the real Mvog-Mbi neighbourhood of Yaoundé, Cameroon, rebuilt from OpenStreetMap streets and buildings and real SRTM terrain. Ride the moto, horn at pedestrians, pick up clients waving at the roadside, haggle the fare, drive them to real places such as Marché de Mvog Mbi, Central Voyage or the Total station, refuel and get paid. Toon-shaded 3D characters with outlines.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+/* VOICE: rue de Yaoundé, camfranglais, bande dessinée ensoleillée
+   IDEA: le vrai Mvog-Mbi vu depuis la moto, avec l'interface en cartes crème de l'image 5
+   PICTURE: le monde 3D plein écran ; cartes crème à contour brun, gros boutons ronds GAZ / FREIN / PIM
+   COLOUR and TYPE: crème #fff3d6, encre #2a1a10, jaune #ffcf33, rouge #e0442e, orange #ff8a1f ; Baloo 2
+   LAYOUT: argent + essence en haut à gauche, mini-carte ronde en haut à droite, mission au centre, commandes en bas */
+:root{--ink:#2a1a10;--cream:#fff3d6;--sun:#ffcf33;--red:#e0442e;--orange:#ff8a1f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;font:16px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.card{background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+#load{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#2a1a10;color:#fff3d6;font-weight:600;text-align:center;padding:20px}
+#load h1{margin:0;font-size:44px;color:var(--sun);text-shadow:3px 3px 0 #000}
+#load .b{width:min(72vw,320px);height:10px;background:#553;border-radius:5px;overflow:hidden}
+#load i{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
+#load small{font-weight:400;opacity:.8}
+#hud{position:fixed;left:10px;top:10px;padding:6px 14px 8px;z-index:10;width:min(46vw,230px)}
+#hud b{display:block;font-size:22px;line-height:1;color:#e0a100;-webkit-text-stroke:1px var(--ink);text-shadow:2px 2px 0 var(--ink);font-weight:800}
+#money{font-weight:800;font-size:20px;line-height:1.3}
+.fuel{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.fuel .bar{flex:1;height:12px;border:2px solid var(--ink);border-radius:7px;background:#e9dcc0;overflow:hidden}
+.fuel .bar i{display:block;height:100%;width:100%;background:#4cbf4a}
+#map{position:fixed;right:10px;top:10px;width:150px;height:150px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:#e8c79a;z-index:10}
+#mission{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10;padding:6px 14px;font-weight:700;font-size:15px;max-width:min(52vw,520px);text-align:center}
+#mission .arrow{display:inline-block;font-size:22px;line-height:1;transition:transform .1s;color:var(--red)}
+#speed{position:fixed;right:12px;bottom:206px;z-index:10;padding:2px 12px;font-weight:800;font-size:20px}
+#speed small{font-size:12px}
+#joy{position:fixed;left:18px;bottom:18px;width:136px;height:136px;border-radius:50%;background:rgba(255,243,214,.55);border:3px solid var(--ink);z-index:10;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--cream);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+.rb{position:fixed;z-index:10;border-radius:50%;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:800 17px "Baloo 2",system-ui,sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer}
+.rb.on{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#gaz{right:18px;bottom:22px;width:96px;height:96px;background:var(--sun);font-size:20px}
+#frein{right:124px;bottom:16px;width:80px;height:80px;background:var(--red);color:#fff}
+#pim{right:40px;bottom:128px;width:66px;height:66px;background:var(--orange)}
+#dlg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;padding:10px 14px;width:min(94vw,460px);display:none}
+#dlg p{margin:0 0 8px;font-weight:600}
+#dlg .info{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}#dlg .info span{background:#f3e3c0;border:2px solid var(--ink);border-radius:10px;padding:0 7px;font-size:12px;font-weight:700}
+.rep{font-size:13px;font-weight:700}
+#dlg p b{color:#b5402a}
+#dlg .row{display:flex;gap:8px;flex-wrap:wrap}
+button.t{flex:1 1 92px;min-height:44px;border:3px solid var(--ink);border-radius:14px;background:var(--sun);font:800 15px "Baloo 2",system-ui,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+button.t.alt{background:var(--cream)}button.t.no{background:#f2b3a8}
+button:focus-visible{outline:3px solid #1e7fd6;outline-offset:2px}
+#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:30;padding:12px 22px;text-align:center;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast b{display:block;font-size:30px;color:#2c8a2c}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 var(--ink)}
+.bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.bub.ex{background:var(--sun);border-radius:50%;width:34px;height:34px;padding:0;text-align:center;font-size:22px;line-height:29px;font-weight:800}
+.bub.lbl{background:var(--cream);font-size:13px}
+.bub.pas{background:#ffe0d6}
+#intro{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(42,26,16,.55);padding:14px}
+#intro .card{padding:14px 18px;max-width:440px;max-height:92vh;overflow:auto}
+#intro h2{margin:0;font-size:28px;line-height:1.1;color:#e0a100;-webkit-text-stroke:1px var(--ink);text-shadow:2px 2px 0 var(--ink)}
+#intro ul{margin:6px 0 10px;padding-left:20px}#intro li{margin:2px 0}
+#intro small{display:block;margin-top:8px;opacity:.75;font-size:12px}
+@media(max-width:640px){#map{width:110px;height:110px}#hud b{font-size:18px}#money{font-size:17px}#mission{top:auto;bottom:250px;max-width:92vw;font-size:14px}#speed{bottom:200px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js"}}</script>
+<script src="mvog-data.js"></script>
+</head><body>
+<div id="load"><h1>Banana Land</h1><div>Mvog-Mbi se construit…</div><div class="b"><i id="lbar"></i></div><small id="ltxt">0 Mo</small></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/loaders/GLTFLoader.js';
+import {clone} from 'https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/utils/SkeletonUtils.js';
+const names=['f1','m1','f2','m2','f3'],sizes=[2282328,1732972,2091540,1771176,2178296],got=names.map(()=>0);
+const total=sizes.reduce((a,b)=>a+b,0),bar=document.getElementById('lbar'),txt=document.getElementById('ltxt');
+const show=()=>{const n=got.reduce((a,b)=>a+b,0);bar.style.width=Math.min(100,n/total*100)+'%';txt.textContent=(n/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' Mo'};
+// En ligne, les modèles sont des assets de l'artefact ; en local, ils sont dans models/.
+const BLOB={f1:'6e82f9fe35d1a663b690b4626398d5f0',m1:'45c8cf6120c6030bbe8c86eadaed5e2b',f2:'f4c892a1978ebf49a24c5a095116d00e',m2:'8c63a1f4a18067bd07b163941a985172',f3:'81780f13116b303f8180b114abc3ae6c'};
+const local=/^(127\.0\.0\.1|localhost|)$/.test(location.hostname);
+const url=n=>local?'models/'+n+'.glb':'/_blob/'+BLOB[n];
+try{
+  const loader=new GLTFLoader();
+  const models=await Promise.all(names.map((n,k)=>loader.loadAsync(url(n),e=>{got[k]=e.loaded;show()})));
+  for(const g of models)g.scene.traverse(o=>{if(o.isMesh){for(const m of[].concat(o.material)){for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}m.envMapIntensity=0;if(/Chain|Gold/.test(m.name))m.metalness=.4;else{m.metalness=0;m.color.multiplyScalar(/Superhero/i.test(m.name)?1.6:/Eye/i.test(m.name)?1:1.15)}}}});
+  // Personnages 3D cartoon : ombres en aplats + contour noir.
+  const grad=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+  const ink=new THREE.MeshBasicMaterial({color:0x1b120c,side:THREE.BackSide});
+  ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * 0.011;')};
+  for(const g of models){const add=[];g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;
+    o.material=[].concat(o.material).map(m=>{const t=new THREE.MeshToonMaterial({map:m.map||null,color:m.color,gradientMap:grad,transparent:m.transparent,alphaTest:m.alphaTest});t.name=m.name;return t});
+    if(o.material.length===1)o.material=o.material[0];
+    if(!/^Eye/.test(o.name)){const ol=new THREE.SkinnedMesh(o.geometry,ink);ol.name=o.name+'_ink';ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;add.push([o.parent,ol])}});
+    for(const[p,ol]of add)p.add(ol)}
+  window.THREE=THREE;window.BL={models,clone};
+  txt.textContent='Construction des rues et des maisons…';
+  const s=document.createElement('script');s.src='mvog.js';s.onload=()=>document.getElementById('load')?.remove();
+  s.onerror=()=>{txt.textContent='Erreur : mvog.js introuvable'};document.body.appendChild(s);
+}catch(e){txt.textContent='Erreur de chargement : '+(e&&e.message||e);console.error(e)}
+</script>
+</body></html>
