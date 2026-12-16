@@ -20,3 +20,4 @@
 | 2026-12-14 | Quartiers construits avec OpenStreetMap et SRTM. Mapbox écarté comme source : ses conditions interdisent l'extraction et le stockage. Souhait initial de Steve : OpenStreetMap et Mapbox | Claude |
 | 2026-12-14 | Cette feuille de route porte sur la version web ; la version Godot est en pause | Steve, sur proposition de Claude |
 | 2026-12-14 | Claude pilote la réalisation ; Codex peut coder des parties délimitées, relues avant intégration | Steve |
+| 2026-12-16 | Style personnages : proportions chibi inspirées du style de Ndokoti Run, sans reprise d'assets (aucun personnage, nom, logo, texture ni modèle repris ; personnages, visages et motifs wax / ndop dessinés par nous). Gabarit appliqué au chargement en Three.js sur les rigs et animations existants | Steve, réalisation Hark |

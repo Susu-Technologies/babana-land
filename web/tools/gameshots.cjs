@@ -45,8 +45,13 @@ const launch=()=>chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-
   await p.waitForTimeout(1500);
   const vs=await p.evaluate(()=>__bl.vendors.filter(g=>g.visible).map(g=>[g.position.x,g.position.y,g.position.z,g.rotation.y]));
   console.log('vendeurs visibles',vs.length);
-  if(vs.length){const [x,y,z,r]=vs[0],fx=Math.sin(r),fz=Math.cos(r);await look([m[0]+6,y+16,m[1]+10],[m[0],y+.8,m[1]]);await p.waitForTimeout(900);await p.screenshot({path:path.join(out,'marche-vendeurs.png')});
-   await look([x+fx*2.7+fz*.5,y+1.95,z+fz*2.7-fx*.5],[x,y+1.3,z]);await p.waitForTimeout(600);await p.screenshot({path:path.join(out,'marche-vendeur-gros-plan.png')})}
+  // points de vue dégagés (aucune façade entre la caméra et le vendeur)
+  const views=await p.evaluate(()=>{const out={};for(const g of __bl.vendors.filter(g=>g.visible)){const {x,y,z}=g.position,r=g.rotation.y,fx=Math.sin(r),fz=Math.cos(r);
+    if(!out.wide)for(let a=0;a<6.28;a+=.3){const cx=x+Math.cos(a)*10,cz=z+Math.sin(a)*10;if(__bl.clearPath(x,z,cx,cz,.3)){out.wide=[[cx,y+4.5,cz],[x,y+.9,z]];break}}
+    if(!out.close)for(const sd of [1,-1]){const cx=x+fz*sd*2.3+fx*.45,cz=z-fx*sd*2.3+fz*.45;if(__bl.clearPath(x,z,cx,cz,.25)){out.close=[[cx,y+1.45,cz],[x,y+1.3,z]];break}}
+    if(out.wide&&out.close)break}return out});
+  if(views.wide){await look(...views.wide);await p.waitForTimeout(900);await p.screenshot({path:path.join(out,'marche-vendeurs.png')})}
+  if(views.close){await look(...views.close);await p.waitForTimeout(700);await p.screenshot({path:path.join(out,'marche-vendeur-gros-plan.png')})}
   await p.close();
  }finally{await b.close()}
 })();
