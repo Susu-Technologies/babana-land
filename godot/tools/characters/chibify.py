@@ -180,12 +180,13 @@ def garment(name, keep, push, flare=None, smooth=0, cyl_uv=False, hems=None):
     bpy.context.collection.objects.link(g)
     bm = bmesh.new(); bm.from_mesh(g.data); bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in s], context='VERTS')
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)  # recoud les coutures UV : plus de fentes
     bm.normal_update()
     for v in bm.verts:
         v.co += v.normal * push(v.co)
         if flare: v.co = flare(v.co)
     # Ourlets nets : supprime les triangles isolés du bord, aplatit chaque bord, puis lisse.
-    for _ in range(3):
+    for _ in range(cfg.get('lone', 3)):
         lone = [f for f in bm.faces if sum(1 for e in f.edges if e.is_boundary) >= 2]
         if not lone: break
         bmesh.ops.delete(bm, geom=lone, context='FACES')
@@ -223,10 +224,13 @@ nkz = arm.data.bones['neck_01'].head_local.z
 
 C = cfg['colors']
 # T-shirt oversize : du cou au bas des hanches, manches jusqu'au coude.
+HEAD_GI = body.vertex_groups['Head'].index
 def tee_keep(i, co):
-    if W_ARMS[i] > 0.3 or W_HEAD[i] > 0.35: return False
+    if W_ARMS[i] > 0.3 or W_HEAD[i] > 0.5 or (W_HEAD[i] > 0.35 and abs(co.x) < abs(sh.x) * 0.45): return False
+    if any(g.group == HEAD_GI and g.weight > 0.3 for g in body.data.vertices[i].groups): return False
     if abs(co.x) > abs(el.x) * 0.95: return False
-    return pel - 0.012 < co.z < nkz + 0.02
+    top = nkz + 0.02 if abs(co.x) < abs(sh.x) * 0.55 else nkz + 0.14  # les épaules montent plus haut que la base du cou
+    return pel - 0.012 < co.z < top
 def tee_push(co):
     return 0.04 + max(0.0, (pel + 0.08 - co.z)) * 0.35 + 0.022 * max(0.0, min(1.0, (abs(co.x) - abs(sh.x) * 0.6) / (abs(sh.x) * 0.6)))
 def flat_ring(bm, pick, axis=None, value=None):
@@ -266,7 +270,8 @@ pants.data.materials.append(mat('M_Pants', srgb(C['pants']), rough=0.95))
 def hidden(i, co):
     if W_ARMS[i] > 0.05 or W_HEAD[i] > 0.05: return False
     if abs(co.x) > abs(el.x) * 0.8: return False
-    return ank + 0.04 < co.z < nkz - 0.04
+    top = nkz + 0.06 if abs(co.x) > abs(sh.x) * 0.7 else nkz - 0.04  # épaules : la peau sous la manche part aussi
+    return ank + 0.04 < co.z < top
 bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if hidden(v.index, v.co)], context='VERTS')
 bm.to_mesh(body.data); bm.free()
@@ -313,6 +318,88 @@ if cfg.get('chain'):
     vg = ch.vertex_groups.new(name='spine_03'); vg.add(range(len(ch.data.vertices)), 1.0, 'REPLACE')
     ch.parent = arm; md = ch.modifiers.new('Armature', 'ARMATURE'); md.object = arm
 
+# ------------------------------------------------------------------ style Mboa : afro, foulard, boucles, lunettes
+from mathutils import noise
+gi = body.vertex_groups['Head'].index
+hv = [v.co for v in body.data.vertices if any(g.group == gi and g.weight > 0.6 for g in v.groups)]
+hx0, hx1 = min(c.x for c in hv), max(c.x for c in hv)
+hy0, hy1 = min(c.y for c in hv), max(c.y for c in hv)
+hz0, hz1 = min(c.z for c in hv), max(c.z for c in hv)
+HC = Vector(((hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2)); HW = (hx1 - hx0) / 2; HHt = hz1 - hz0
+eyes = next((o for o in bpy.data.objects if o.name.startswith('Eyes')), None)
+if eyes:
+    ev = [v.co for v in eyes.data.vertices]
+    EC = Vector((0, min(c.y for c in ev), sum(c.z for c in ev) / len(ev))); EW = max(abs(c.x) for c in ev)
+else:
+    EC = Vector((0, hy0, HC.z + HHt * 0.1)); EW = HW * 0.5
+
+def rigid(o, bone='Head'):
+    vg = o.vertex_groups.new(name=bone); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE')
+    o.parent = arm; md = o.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+def blob(name, center, radii, bump, freq, seed=0, sub=4):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=1, location=(0, 0, 0))
+    o = bpy.context.active_object; o.name = name
+    for v in o.data.vertices:
+        n = v.co.normalized()
+        d = 1 + bump * noise.noise(n * freq + Vector((seed, seed * 2, 0)))
+        v.co = Vector((n.x * radii[0], n.y * radii[1], n.z * radii[2])) * d + center
+    return o
+
+def metal(name, hexc):
+    m = mat(name, srgb(hexc), rough=0.25)
+    m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+    return m
+
+acc = cfg.get('acc', {})
+if acc.get('afro'):
+    r = HW * acc.get('afro', 1.35)
+    c = HC + Vector((0, HW * 0.12, HHt * 0.22))
+    a = rigid(blob('Afro', c, (r, r * 0.95, r * 0.88), 0.07, 9.0, cfg.get('seed', 1)))
+    # dégage le visage : on repousse vers l'arrière les sommets devant le front
+    for v in a.data.vertices:
+        if v.co.y < EC.y + HW * 0.35 and v.co.z < EC.z + HHt * 0.32:
+            v.co.y = max(v.co.y, EC.y + HW * 0.35 + (EC.z + HHt * 0.32 - v.co.z) * 0.6)
+    a.data.materials.append(mat('M_Afro', srgb(cfg.get('hair_color', '15100e')), rough=0.95))
+    if acc.get('headband'):
+        bpy.ops.mesh.primitive_torus_add(major_radius=HW * 1.02, minor_radius=HW * 0.09,
+            location=HC + Vector((0, HW * 0.08, HHt * 0.18)), rotation=(math.radians(-20), 0, 0))
+        hb = rigid(bpy.context.active_object); hb.name = 'Headband'
+        hb.data.materials.append(mat('M_Band', srgb(acc['headband']), rough=0.6))
+if acc.get('wrap'):
+    # foulard en pagne : volume haut et arrière, motif wax
+    c = HC + Vector((0, HW * 0.25, HHt * 0.5))
+    w = rigid(blob('Wrap', c, (HW * 1.25, HW * 1.2, HW * 1.28), 0.14, 3.0, cfg.get('seed', 1) + 7, sub=4))
+    for v in w.data.vertices:
+        if v.co.y < EC.y + HW * 0.4 and v.co.z < EC.z + HHt * 0.35:
+            v.co.y = max(v.co.y, EC.y + HW * 0.4 + (EC.z + HHt * 0.35 - v.co.z) * 0.7)
+        if v.co.z < EC.z + HHt * 0.12 and v.co.y < HC.y: v.co.z = EC.z + HHt * 0.12
+    k = rigid(blob('WrapKnot', HC + Vector((HW * 0.3, HW * 0.05, HHt * 1.15)), (HW * 0.6, HW * 0.45, HW * 0.45), 0.2, 4.0, 3, sub=3))
+    img = tie_dye('Wax', srgb(acc['wrap'][0]), srgb(acc['wrap'][1]), cfg.get('seed', 1) + 11)
+    m = mat('M_Wrap', srgb(acc['wrap'][0]), img, 0.8)
+    for o in (w, k):
+        o.data.materials.append(m)
+        bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv.verify()
+        for f in bm.faces:
+            for l in f.loops: l[uv].uv = (l.vert.co.x * 5 + 0.5, l.vert.co.z * 5)
+        bm.to_mesh(o.data); bm.free()
+if acc.get('hoops'):
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_torus_add(major_radius=HW * 0.2, minor_radius=HW * 0.028,
+            location=(HC.x + sx * HW * 0.98, HC.y + HW * 0.05, EC.z - HHt * 0.38), rotation=(0, math.radians(90), 0))
+        e = rigid(bpy.context.active_object); e.name = 'Earring'
+        e.data.materials.append(metal('M_Gold', acc['hoops']))
+if acc.get('glasses'):
+    gm = mat('M_Glasses', srgb(acc['glasses']), rough=0.3)
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_torus_add(major_radius=EW * 0.55, minor_radius=EW * 0.07,
+            location=(sx * EW * 0.62, EC.y - EW * 0.12, EC.z), rotation=(math.radians(90), 0, 0))
+        g = rigid(bpy.context.active_object); g.name = 'Glasses'; g.data.materials.append(gm)
+    bpy.ops.mesh.primitive_cylinder_add(radius=EW * 0.05, depth=EW * 0.25, location=(0, EC.y - EW * 0.14, EC.z + EW * 0.08), rotation=(0, math.radians(90), 0))
+    g = rigid(bpy.context.active_object); g.name = 'Glasses'; g.data.materials.append(gm)
+
 # Cheveux : couleur
 if cfg.get('hair_color'):
   for ob in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in ('Hair', 'Eyebrows', 'Beard')]:
@@ -321,7 +408,7 @@ if cfg.get('hair_color'):
       if b:
           for l in list(b.inputs['Base Color'].links): s.material.node_tree.links.remove(l)
           b.inputs['Base Color'].default_value = (*srgb(cfg['hair_color']), 1)
-          b.inputs['Roughness'].default_value = 0.35
+          b.inputs['Roughness'].default_value = 0.35 if ob.name.startswith('Hair') else 0.85
 
 # ------------------------------------------------------------------ animations (Universal Animation Library, CC0, même squelette)
 KEEP = cfg.get('anims', ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Driving_Loop', 'Sitting_Idle_Loop', 'Idle_Talking_Loop', 'Dance_Loop', 'Hit_Chest'])
@@ -359,6 +446,14 @@ if cfg.get('ual'):
     print('ANIMS', [t.name for t in arm.animation_data.nla_tracks])
 
 # ------------------------------------------------------------------ export + aperçu
+# Textures introuvables dans le pack (ex. normale des yeux) : on retire le nœud, sinon le GLB pointe vers une image vide.
+for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    for n in list(m.node_tree.nodes):
+        if n.type == 'TEX_IMAGE' and (n.image is None or not n.image.has_data):
+            try: n.image and n.image.reload()
+            except Exception: pass
+            if n.image is None or not n.image.has_data: m.node_tree.nodes.remove(n)
 for im in bpy.data.images:
     if im.size[0] > 1024:
         im.scale(1024, 1024); im.pack()
@@ -367,6 +462,15 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_apply=False,
                           export_animations=True, export_animation_mode='NLA_TRACKS')
 print('EXPORTED', out, 'height', round(H - minz, 3))
+
+# Variante web légère : textures 512 px en WebP.
+if cfg.get('web_out'):
+    for im in bpy.data.images:
+        if im.size[0] > 512:
+            im.scale(512, 512); im.pack()
+    bpy.ops.export_scene.gltf(filepath=cfg['web_out'], export_format='GLB', use_selection=True, export_apply=False,
+                              export_animations=True, export_animation_mode='NLA_TRACKS', export_image_format='WEBP')
+    print('EXPORTED_WEB', cfg['web_out'])
 
 if cfg.get('preview'):
     sc = bpy.context.scene

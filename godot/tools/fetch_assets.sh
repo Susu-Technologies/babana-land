@@ -10,8 +10,6 @@ A=assets/models
 mkdir -p $A/characters $A/vehicles/Textures $A/buildings/Textures $A/props/Textures assets/audio
 
 # ---------- Grab3D (CC0 1.0) : liens directs
-curl -fL -A "$UA" -o $A/characters/man_tshirt.glb     https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb
-curl -fL -A "$UA" -o $A/characters/woman_business.glb https://grab3d.com/dl/business-woman-rigged/business-woman-rigged.glb
 curl -fL -A "$UA" -o $A/vehicles/motorcycle.glb       https://grab3d.com/dl/motorcycle/motorcycle-light.glb
 
 # ---------- Kenney (CC0 1.0) : la page donne un identifiant, /download-link/<id> renvoie un lien signé

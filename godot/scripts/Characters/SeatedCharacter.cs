@@ -21,7 +21,7 @@ public partial class SeatedCharacter : Node3D
     [Export] public float HeadStiffness = 90f, HeadDamping = 7f, HeadGain = 1.5f, HeadVerticalGain = 0.4f;
 
     internal Node3D GripFrame { get; set; }
-    protected const float ReactionBubbleHeight = 0.97f;
+    internal Node3D HeadAnchor => _rig?.HeadAnchor;
 
     private Node3D _model;
     private HumanoidRig _rig;
@@ -70,11 +70,16 @@ public partial class SeatedCharacter : Node3D
             : 0f;
 
         // Le clip garde ses rotations. La translation du bassin suit l'ancrage de la selle.
-        _rig.Move(_rig.Hips, seat.Origin + y * Mathf.Clamp(_y, -0.018f, 0.027f));
-        float lean = Mathf.DegToRad(TorsoLeanDeg) + Mathf.Abs(turn) * 0.16f;
-        _rig.Rotate(_rig.SpineLow, x, lean * 0.75f + _p * 0.6f);
+        bool driving = Hands == HandPose.Handlebar;
+        float setback = driving ? (ModelIndex == 3 ? 0.04f : 0f) : (ModelIndex is 2 or 3 or 4 ? 0.07f : 0.035f);
+        _rig.Move(_rig.Hips, seat.Origin - z * setback + y * Mathf.Clamp(_y, -0.018f, 0.027f));
+        float lean = Mathf.DegToRad(driving && ModelIndex == 3 ? TorsoLeanDeg - 13f : TorsoLeanDeg)
+            + Mathf.Abs(turn) * (ModelIndex == 3 ? 0.08f : 0.16f);
+        // Le freinage reste visible sans rabattre le buste ou le foulard sur le pilote.
+        float pitch = Mathf.Min(_p, driving && ModelIndex != 3 ? 0.6f : 0.22f);
+        _rig.Rotate(_rig.SpineLow, x, lean * 0.75f + pitch * 0.6f);
         _rig.Rotate(_rig.SpineLow, z, _r * 0.7f);
-        _rig.Rotate(_rig.SpineMid, x, lean * 0.25f + _p * 0.4f);
+        _rig.Rotate(_rig.SpineMid, x, lean * 0.25f + pitch * 0.4f);
         _rig.Rotate(_rig.SpineMid, z, _r * 0.3f);
         _rig.Rotate(_rig.Neck, x, _h * 0.4f - lean * 0.55f);
         _rig.Rotate(_rig.Head, x, _h * 0.6f - lean * 0.38f);
@@ -85,6 +90,7 @@ public partial class SeatedCharacter : Node3D
 
         AnchorSide(_rig.Left, 1f, seat, grip, steer, leftGrip);
         AnchorSide(_rig.Right, -1f, seat, grip, steer, rightGrip);
+        _rig.UpdateHeadAnchor();
     }
 
     private void AnchorSide(HumanoidRig.Side limb, float side, Transform3D seat, Transform3D grip, Basis steer, Basis gripPose)
@@ -105,9 +111,9 @@ public partial class SeatedCharacter : Node3D
         Basis handBasis;
         if (Hands == HandPose.Handlebar)
         {
-            // Les coordonnées locales suivent la fourche même lorsque le guidon braque.
+            // Centre mesuré dans la surface des poignées du GLB, dans le repère de la fourche.
             var contact = GripFrame != null
-                ? new Vector3(side * 0.355f, 0.198f, -0.177f)
+                ? GripContact(side)
                 : new Vector3(side * 0.355f, 0.2f, 0.49f);
             palm = grip * contact;
             // Le clip de conduite fournit la prise et la flexion des doigts.
@@ -124,6 +130,20 @@ public partial class SeatedCharacter : Node3D
         if (Hands == HandPose.Handlebar) _rig.ReachWithShoulder(limb, wrist);
         _rig.AnchorLimb(limb.Arm, limb.Elbow, limb.Hand, wrist, axes * new Vector3(side * 0.7f, -1f, -0.25f));
         _rig.SetBasis(limb.Hand, handBasis);
+    }
+
+    private static Vector3 GripContact(float side) => new(side * 0.355f, 0.194f, -0.180f);
+
+    internal float GripGap()
+    {
+        Transform3D grip = _rig.From(GripFrame);
+        float Gap(HumanoidRig.Side limb, float side)
+        {
+            Vector3 wrist = _rig.Pose(limb.Hand).Origin;
+            Vector3 palm = wrist.Lerp(_rig.Pose(limb.MiddleFinger).Origin, 0.52f);
+            return palm.DistanceTo(grip * GripContact(side));
+        }
+        return Mathf.Max(Gap(_rig.Left, 1f), Gap(_rig.Right, -1f));
     }
 
     /// <summary>Accélération de la selle dans le repère moto (+X gauche, +Y haut, +Z avant).</summary>

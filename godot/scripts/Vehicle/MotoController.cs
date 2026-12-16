@@ -176,6 +176,7 @@ public partial class MotoController : RigidBody3D
     }
 
     public Passenger PassengerNode => _passenger;
+    internal SeatedCharacter RiderNode => _rider;
 
     internal void SetPassenger(bool on, int modelIndex)
     {

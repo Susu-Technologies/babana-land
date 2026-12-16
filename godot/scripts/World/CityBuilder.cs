@@ -272,7 +272,7 @@ public partial class CityBuilder : Node3D
             body.Rotation = r.AlongX ? new Vector3(Mathf.Pi / 2, 0, 0) : new Vector3(0, 0, Mathf.Pi / 2);
             AddChild(body);
             // panneaux
-            Label(RoadPoint(r, bmp.S - 6f, RoadHalf + 1.2f) + Vector3.Up * 2.2f, "⚠ Dos-d'âne", new Color(1, 0.85f, 0.2f), 0.35f, 42);
+            Label(RoadPoint(r, bmp.S - 6f, RoadHalf + 1.2f) + Vector3.Up * 2.2f, "⚠ Dos-d'âne", new Color(1, 0.85f, 0.2f), 0.018f, 52);
         }
     }
 
@@ -557,12 +557,7 @@ public partial class CityBuilder : Node3D
     {
         ped.ModelIndex = modelIndex < 0 ? NextCharacterIndex() : modelIndex;
         ped.AnimationPhase = NextCharacterPhase();
-        const float height = 1.39f;
-        ped.AddChild(new CollisionShape3D
-        {
-            Shape = new CapsuleShape3D { Radius = 0.25f, Height = height },
-            Position = new Vector3(0, height / 2, 0),
-        });
+        ped.AddChild(CharacterModels.StreetCollision(ped.ModelIndex));
         AddChild(ped);
     }
 

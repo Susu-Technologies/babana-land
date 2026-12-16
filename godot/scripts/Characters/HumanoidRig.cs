@@ -26,6 +26,8 @@ internal sealed class HumanoidRig
     internal Side Left { get; }
     internal Side Right { get; }
     private readonly Node3D _model;
+    private Node3D _headAnchor;
+    private Aabb _crown;
 
     internal HumanoidRig(Node3D model)
     {
@@ -63,6 +65,45 @@ internal sealed class HumanoidRig
     internal Transform3D From(Node3D frame) => Skeleton.GlobalTransform.AffineInverse() * frame.GlobalTransform;
     internal Transform3D Pose(int bone) => Skeleton.GetBoneGlobalPose(bone);
     internal Transform3D Rest(int bone) => Skeleton.GetBoneGlobalRest(bone);
+
+    internal Node3D HeadAnchor
+    {
+        get
+        {
+            if (_headAnchor != null) return _headAnchor;
+            _headAnchor = new Node3D { Name = "AuDessusDeLaTete" };
+            _model.AddChild(_headAnchor);
+            // Les coiffures sont liées à Head. Leurs bornes importées sont dans le repère de repos.
+            foreach (string name in new[] { "Hair", "Afro", "Wrap", "WrapKnot" })
+                if (_model.FindChild(name, owned: false) is MeshInstance3D mesh)
+                    _crown = _crown.Size == Vector3.Zero ? mesh.GetAabb() : _crown.Merge(mesh.GetAabb());
+            UpdateHeadAnchor();
+            return _headAnchor;
+        }
+    }
+
+    internal void UpdateHeadAnchor()
+    {
+        if (_headAnchor == null) return;
+        Transform3D head = Pose(Head);
+        Aabb crown = (head * Rest(Head).AffineInverse()) * _crown;
+        Vector3 top = new(head.Origin.X, crown.End.Y, head.Origin.Z);
+        _headAnchor.Position = _model.ToLocal(Skeleton.ToGlobal(top)) + Vector3.Up * 0.28f;
+    }
+
+    internal void Wave(float time, float duration)
+    {
+        float weight = Mathf.Sin(Mathf.Pi * time / duration);
+        float wave = Mathf.Sin(time * 16f);
+        Basis axes = From(_model).Basis.Orthonormalized();
+        Side arm = Right;
+        Transform3D hand = Pose(arm.Hand);
+        Vector3 raised = Pose(arm.Arm).Origin + axes * new Vector3(-0.24f + 0.045f * wave, 0.24f, 0.16f);
+        AnchorLimb(arm.Arm, arm.Elbow, arm.Hand, hand.Origin.Lerp(raised, weight), axes * new Vector3(-1, -1, 0.2f));
+        Basis palm = axes * new Basis(Vector3.Up, Mathf.Pi / 2f) * new Basis(Vector3.Back, -Mathf.Pi / 2f + 0.25f * wave)
+            * Rest(arm.Hand).Basis;
+        SetBasis(arm.Hand, hand.Basis.Orthonormalized().Slerp(palm.Orthonormalized(), weight));
+    }
 
     internal void GroundShoes(int modelIndex)
     {

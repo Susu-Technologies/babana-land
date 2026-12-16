@@ -8,7 +8,7 @@ namespace BananaLand.World;
 /// <summary>
 /// Taxi jaune (ou autre voiture) qui tourne autour d'un bloc sur la voie de droite.
 /// AnimatableBody3D : déplacement cinématique qui pousse réellement la moto (RigidBody3D).
-/// S'arrête devant la moto ou un piéton et insulte le benskin qui gêne.
+/// S'arrête devant la moto ou un piéton et interpelle le benskin qui gêne.
 /// </summary>
 public partial class TaxiAI : AnimatableBody3D
 {
@@ -19,11 +19,11 @@ public partial class TaxiAI : AnimatableBody3D
 
     private int _index;
     private float _speed;
-    private float _insultCd;
+    private float _remarkCooldown;
     private float _heading;
     private readonly List<Node3D> _wheels = new();
 
-    private static readonly string[] Insults = { "Ndem ! Bouge de là !", "Regarde devant toi !", "Benskineur sans permis !", "Tu conduis comme un mouton !", "Eh ! Tu rayes ma voiture !" };
+    private static readonly string[] Remarks = { "Massa, laisse un peu de place !", "Eh, regarde devant !", "Doucement avec ma portière !" };
 
     public override void _Ready()
     {
@@ -45,7 +45,7 @@ public partial class TaxiAI : AnimatableBody3D
     {
         if (Waypoints.Count < 2) return;
         float dt = (float)delta;
-        _insultCd -= dt;
+        _remarkCooldown -= dt;
         Vector3 pos = GlobalPosition;
         Vector3 target = Waypoints[_index];
         Vector3 to = target - pos; to.Y = 0;
@@ -60,10 +60,10 @@ public partial class TaxiAI : AnimatableBody3D
         if (Blocked(pos, fwd, out bool byPlayer))
         {
             wanted = 0f;
-            if (byPlayer && _insultCd <= 0f)
+            if (byPlayer && _remarkCooldown <= 0f)
             {
-                _insultCd = 3f;
-                SpeechBubble.Say(this, Rng.Pick(Insults), SpeechBubble.Angry, 2.6f);
+                _remarkCooldown = 3f;
+                SpeechBubble.Say(this, Rng.Pick(Remarks), SpeechBubble.Angry, height: 2.1f, life: 2.6f);
             }
         }
         _speed = Mathf.MoveToward(_speed, wanted, dt * (wanted < _speed ? 7f : 2.5f));

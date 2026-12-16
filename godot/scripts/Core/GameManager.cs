@@ -14,7 +14,7 @@ namespace BananaLand.Core;
 /// <summary>
 /// Logique de jeu reprise du prototype web (prototypes/web-3d/game.js) :
 /// clients et marchandage, courses et paiement (selon le confort du passager), essence, garage,
-/// crevaisons, objectifs enchaînés, insultes des PNJ, journée 6h → 20h.
+/// crevaisons, objectifs enchaînés, réactions des PNJ, journée 6h → 20h.
 /// </summary>
 public partial class GameManager : Node
 {
@@ -45,6 +45,7 @@ public partial class GameManager : Node
         public int Price;
         public int FirstOffer;
         public float Time;
+        public bool FirstFare;
     }
 
     // compteurs pour les objectifs
@@ -55,6 +56,11 @@ public partial class GameManager : Node
     private DirectionalLight3D _sun;
     private EngineSound _engine;
     private float _nearMissScan;
+    private enum Intro { Off, Controls, Client, Fare }
+    private Intro _intro;
+    private bool _autoTest;
+    private static readonly Vector3 Start = new(C * 1.5f, 0.35f, 2 * C + LaneOffset);
+    private static readonly Vector3 FirstDropOff = new(2 * C - 4f, 0f, 2 * C + LaneOffset);
 
     private static readonly string[] FirstNames = { "Mama Rose", "Tonton Paul", "Aïcha", "Brice", "Mami Ngono", "Junior", "Prisca", "Étienne", "Maman Thérèse", "Kevin", "Ndzana", "Carine" };
 
@@ -92,21 +98,58 @@ public partial class GameManager : Node
         if (Moto.PassengerNode != null) Moto.PassengerNode.Reaction += (_, _) => Hud.FlashComfort();
 
         // Départ : sur la voie de droite, face à l'est
-        Moto.GlobalTransform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2), new Vector3(C * 1.5f, 0.35f, 2 * C + LaneOffset));
+        Moto.GlobalTransform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2), Start);
 
         // Les clients et la ville sont prêts après la première frame
+        var args = OS.GetCmdlineUserArgs();
+        _autoTest = args.Contains("--autotest");
         CallDeferred(MethodName.SpawnInitialClients);
-        if (OS.GetCmdlineUserArgs().Contains("--autotest"))
+        if (_autoTest)
             CallDeferred(Node.MethodName.AddChild, new AutoTest { Name = "AutoTest" });
-        else if (OS.GetCmdlineUserArgs().Contains("--screenshots"))
+        else if (args.Contains("--screenshots") || args.Contains("--character-metrics"))
             CallDeferred(Node.MethodName.AddChild, new ScreenshotDirector { Name = "ScreenshotDirector" });
         else
-            Hud.ShowTitle(() => Hud.Toast("Objectif : " + _objectives[0].label));
+            Hud.ShowTitle(BeginOnboarding);
+    }
+
+    public override void _ExitTree()
+    {
+        NailHazard.MotoEntered -= OnNails;
+        if (Instance == this) Instance = null;
     }
 
     private void SpawnInitialClients()
     {
-        for (int i = 0; i < ClientCount; i++) SpawnClient();
+        if (ClientCount > 0 && !_autoTest)
+            AddClient(new ClientNpc
+            {
+                ClientName = "Aïcha", LookTarget = Moto, Position = new Vector3(Start.X + 13f, CurbHeight, 2 * C + RoadHalf + 0.7f),
+                Name = "PremiereCliente", ModelIndex = 2, AnimationPhase = 0.14f, FirstFare = true,
+            });
+        for (int i = Clients.Count; i < ClientCount; i++) SpawnClient();
+    }
+
+    internal void BeginOnboarding() => SetIntro(Intro.Controls);
+    internal void SkipOnboarding() => SetIntro(Intro.Off);
+
+    private void SetIntro(Intro step)
+    {
+        _intro = step;
+        switch (step)
+        {
+            case Intro.Controls:
+                Hud.ShowGuide("Prends le guidon", "Maintiens GAZ pour démarrer. Tourne avec le joystick.", SkipOnboarding);
+                break;
+            case Intro.Client:
+                Hud.ShowGuide("Trouve ton premier client", "Suis le repère. Freine et arrête-toi à côté.", SkipOnboarding);
+                break;
+            case Intro.Fare:
+                Hud.ShowGuide("Dépose ton client", $"Suis le GPS vers {Ride.Destination}. Arrête-toi au repère.", SkipOnboarding);
+                break;
+            default:
+                Hud.HideGuide();
+                break;
+        }
     }
 
     // ================================================================== boucle
@@ -117,10 +160,11 @@ public partial class GameManager : Node
         if (_sun != null)
         {
             float day = Mathf.Clamp((Hour - 6f) / 14f, 0f, 1f);
-            _sun.LightEnergy = 1.25f - 0.75f * Mathf.Max(0f, day - 0.75f) / 0.25f;
+            _sun.LightEnergy = 1.08f - 0.58f * Mathf.Max(0f, day - 0.75f) / 0.25f;
             _sun.RotationDegrees = new Vector3(-20f - 120f * day * 0.5f - 10f, 35f + day * 80f, 0);
         }
 
+        if (_intro == Intro.Controls && Moto.SpeedKmh > 5f) SetIntro(Intro.Client);
         UpdateRide(dt);
         UpdateClients();
         UpdatePlaces();
@@ -142,14 +186,14 @@ public partial class GameManager : Node
     private void UpdateHud()
     {
         int hh = (int)Hour, mm = (int)((Hour % 1f) * 60f);
-        string ride = Ride != null ? $"🙋 → {Ride.Destination} · {Ride.Price} FCFA" : "🔎 Cherche un client 🙋";
-        Hud.SetStats($"{Money} FCFA · 🕐 {hh}h{mm:00}", $"{Mathf.RoundToInt(Moto.SpeedKmh)} km/h{(Moto.FlatTire ? " · 🛞 crevé" : "")}",
+        string ride = Ride != null ? $"Course · {Ride.Price} FCFA" : Moto.FlatTire ? "Pneu crevé" : "";
+        Hud.SetStats($"{Money} FCFA · {hh}h{mm:00}", $"{Mathf.RoundToInt(Moto.SpeedKmh)} km/h",
             Moto.Fuel, Moto.Condition, ride, Ride != null ? Moto.PassengerNode?.Comfort ?? 100f : -1f);
         Hud.SetObjective(ObjectiveIndex < _objectives.Length
-            ? $"🎯 Objectif {ObjectiveIndex + 1}/{_objectives.Length}\n{_objectives[ObjectiveIndex].label}"
-            : "🏆 Tous les objectifs sont réussis !");
+            ? $"Objectif {ObjectiveIndex + 1}/{_objectives.Length}\n{_objectives[ObjectiveIndex].label}"
+            : "Tous les objectifs sont réussis !");
         var t = CurrentTarget();
-        Hud.SetTarget(t.HasValue ? $"🧭 {t.Value.name}\n{Mathf.RoundToInt(Flat(t.Value.pos).DistanceTo(Flat(Moto.GlobalPosition)))} m" : "");
+        Hud.SetTarget(t.HasValue ? $"{t.Value.name}\n{Mathf.RoundToInt(Flat(t.Value.pos).DistanceTo(Flat(Moto.GlobalPosition)))} m" : "");
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.X, 0, v.Z);
@@ -157,10 +201,14 @@ public partial class GameManager : Node
     // ================================================================== cible + itinéraire
     public (string name, Vector3 pos)? CurrentTarget()
     {
+        if (Ride?.FirstFare == true) return (Ride.Destination, FirstDropOff);
         if (Ride != null && City.Landmarks.TryGetValue(Ride.Destination, out var d)) return (Ride.Destination, d);
+        if (Hud.DialogOpen && _lock is ClientNpc speaking) return (speaking.ClientName, speaking.GlobalPosition);
+        if (_intro is Intro.Controls or Intro.Client && Clients.Find(c => c.FirstFare && c != _lock) is { } first)
+            return (first.ClientName, first.GlobalPosition);
         string obj = ObjectiveIndex < _objectives.Length ? _objectives[ObjectiveIndex].label : "";
-        if (obj.Contains("Station") || Moto.Fuel < 15f) return ("Station", City.Landmarks["Station"]);
-        if (obj.Contains("Garage") || Moto.FlatTire || Moto.Condition < 30f) return ("Garage", City.Landmarks["Garage"]);
+        if ((_intro == Intro.Off && obj.Contains("Station")) || Moto.Fuel < 15f) return ("Station", City.Landmarks["Station"]);
+        if ((_intro == Intro.Off && obj.Contains("Garage")) || Moto.FlatTire || Moto.Condition < 30f) return ("Garage", City.Landmarks["Garage"]);
         ClientNpc best = null; float bd = float.MaxValue;
         foreach (var c in Clients)
         {
@@ -177,6 +225,9 @@ public partial class GameManager : Node
         Vector3 p = Moto.GlobalPosition;
         var a = new Vector2(Snap(p.X), Snap(p.Z));
         var b = new Vector2(Snap(target.X), Snap(target.Z));
+        if (Mathf.IsEqualApprox(a.Y, b.Y) && Mathf.Abs(p.Z - a.Y) <= RoadHalf && Mathf.Abs(target.Z - b.Y) <= RoadHalf + SidewalkWidth
+            || Mathf.IsEqualApprox(a.X, b.X) && Mathf.Abs(p.X - a.X) <= RoadHalf && Mathf.Abs(target.X - b.X) <= RoadHalf + SidewalkWidth)
+            return new List<Vector2> { new(p.X, p.Z), new(target.X, target.Z) };
         return new List<Vector2> { new(p.X, p.Z), a, new(b.X, a.Y), b, new(target.X, target.Z) };
     }
 
@@ -204,33 +255,32 @@ public partial class GameManager : Node
 
         void AddIfFree(Vector3 point)
         {
+            if (!_autoTest && Flat(point - Start).LengthSquared() < 19f * 19f) return;
             if (occupied.All(p => p.DistanceSquaredTo(point) >= 1.5f * 1.5f)) available.Add(point);
         }
 
-        var client = new ClientNpc
+        AddClient(new ClientNpc
         {
             ClientName = Rng.Pick(FirstNames), LookTarget = Moto, Position = Rng.Pick(available), Name = "Client",
             ModelIndex = City.NextCharacterIndex(), AnimationPhase = City.NextCharacterPhase(),
-        };
-        client.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.25f, Height = 1.39f }, Position = new Vector3(0, 0.695f, 0) });
-        var mark = new Label3D
-        {
-            Text = "!", FontSize = 160, PixelSize = 0.004f, OutlineSize = 24,
-            Modulate = new Color(1f, 0.82f, 0.25f), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            Position = new Vector3(0, 2.05f, 0), NoDepthTest = true,
-        };
-        client.AddChild(mark);
+        });
+    }
+
+    private void AddClient(ClientNpc client)
+    {
+        client.AddChild(CharacterModels.StreetCollision(client.ModelIndex));
         City.AddChild(client);
         Clients.Add(client);
     }
 
     private void UpdateClients()
     {
-        foreach (var c in Clients.ToList())
+        foreach (var c in Clients)
         {
             float d = Flat(c.GlobalPosition).DistanceTo(Flat(Moto.GlobalPosition));
             if (_lock == c && d > 10f) _lock = null;
-            if (Ride == null && !Hud.DialogOpen && _lock != c && d < 4.5f && Moto.SpeedKmh < 9f && !Moto.IsFallen)
+            float pickupSpeed = c.FirstFare ? 2.5f : 9f;
+            if (Ride == null && !Hud.DialogOpen && _lock != c && d < 4.5f && Moto.SpeedKmh < pickupSpeed && !Moto.IsFallen)
             {
                 _lock = c;
                 Haggle(c);
@@ -241,42 +291,51 @@ public partial class GameManager : Node
 
     private void Haggle(ClientNpc cl)
     {
-        int offer = new[] { 150, 200, 250, 300 }[Rng.Int(4)];
+        int offer = cl.FirstFare ? 250 : new[] { 150, 200, 250, 300 }[Rng.Int(4)];
         int first = offer;
         int patience = 1 + Rng.Int(3);
         var others = City.Landmarks.Keys.Where(k => City.Landmarks[k].DistanceTo(cl.GlobalPosition) > 40f).ToList();
-        string dest = others.Count > 0 ? Rng.Pick(others) : "Carrefour";
+        string dest = cl.FirstFare || others.Count == 0 ? "Carrefour" : Rng.Pick(others);
 
         void Step(string msg)
         {
-            Hud.ShowDialog("🙋 " + cl.ClientName, $"{msg} (offre : {offer} FCFA)", new[]
+            cl.Say(msg, SpeechBubble.Neutral);
+            Hud.ShowDialog(cl.ClientName, $"{msg}\nOffre · {offer} FCFA", new[]
             {
                 new Hud.DialogButton("Accepter", Hud.ButtonStyle.Yes, () => StartRide(cl, dest, offer, first)),
                 new Hud.DialogButton($"Demander {offer + 100}", Hud.ButtonStyle.Maybe, () =>
                 {
                     int ask = offer + 100;
-                    float r = Rng.F();
+                    float r = cl.FirstFare ? 0f : Rng.F();
                     if (patience > 0 && r < 0.45f)
                     {
                         offer = ask;
-                        Hud.ShowDialog("🙋 " + cl.ClientName, $"« Bon… d'accord, {ask}, on part ! »",
+                        cl.Say("Bon, on fait comme ça !", SpeechBubble.Happy);
+                        Hud.ShowDialog(cl.ClientName, $"« Bon, on fait {ask} FCFA ! »",
                             new[] { new Hud.DialogButton("En route !", Hud.ButtonStyle.Yes, () => StartRide(cl, dest, offer, first)) });
                     }
                     else if (patience > 0 && r < 0.8f)
                     {
                         patience--;
                         offer = Mathf.RoundToInt((offer + ask) / 2f / 50f) * 50;
-                        Step(Rng.Chance(0.5f) ? $"« Ah non, c'est trop ! On fait {offer}. »" : $"« Tu veux me tuer avec ton prix ? {offer} et c'est fini. »");
+                        Step($"« Massa, ton prix pique ! On fait {offer} ? »");
                     }
                     else
                     {
-                        SpeechBubble.Say(cl, "Voleur ! Je prends un autre !", SpeechBubble.Angry, 2.2f);
+                        cl.Say("On se capte une autre fois !", SpeechBubble.Neutral);
                     }
                 }),
                 new Hud.DialogButton("Refuser", Hud.ButtonStyle.No),
             });
         }
-        Step($"« {dest}, c'est combien ? »");
+        string destination = dest switch
+        {
+            "Station" => "À la station",
+            "Église" => "À l'église",
+            "Gare routière" => "À la gare routière",
+            _ => $"Au {dest}",
+        };
+        Step($"« {destination}, tu prends combien ? »");
     }
 
     private void StartRide(ClientNpc cl, string dest, int price, int first)
@@ -285,11 +344,12 @@ public partial class GameManager : Node
         Clients.Remove(cl);
         cl.QueueFree();
         _lock = null;
-        Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first };
+        Ride = new RideInfo { Destination = dest, Price = price, FirstOffer = first, FirstFare = cl.FirstFare };
         Moto.SetPassenger(true, cl.ModelIndex);
         Moto.PassengerNode?.BeginRide();
-        SpeechBubble.Say(Moto, "D'accord, on part !", SpeechBubble.Neutral, 2.6f);
-        GetTree().CreateTimer(4.0).Timeout += SpawnClient;
+        Moto.PassengerNode?.Say(cl.FirstFare ? "On y va, je suis bien calée !" : "C'est bon, on peut bouger !", SpeechBubble.Happy);
+        if (_intro != Intro.Off) SetIntro(Intro.Fare);
+        GetTree().CreateTimer(4.0, processAlways: false).Timeout += SpawnClient;
     }
 
     private void UpdateRide(float dt)
@@ -298,8 +358,10 @@ public partial class GameManager : Node
         Ride.Time += dt;
         var p = Moto.PassengerNode;
         if (p != null && p.Comfort <= 0f) { DropOff(); return; }
-        var d = City.Landmarks[Ride.Destination];
-        if (Flat(d).DistanceTo(Flat(Moto.GlobalPosition)) < 7f && Moto.SpeedKmh < 9f) Arrive();
+        var d = Ride.FirstFare ? FirstDropOff : City.Landmarks[Ride.Destination];
+        float arrivalSpeed = Ride.FirstFare ? 2.5f : 9f;
+        float arrivalRadius = Ride.FirstFare ? 3f : 7f;
+        if (Flat(d).DistanceTo(Flat(Moto.GlobalPosition)) < arrivalRadius && Moto.SpeedKmh < arrivalSpeed && !Moto.IsFallen) Arrive();
     }
 
     private void Arrive()
@@ -313,17 +375,30 @@ public partial class GameManager : Node
         _deliveries++;
         if (Ride.Destination == "Marché Mvog-Mbi") _market++;
         if (p == null || !p.Complained) _clean++;
-        string detail = paid < Ride.Price ? $" (au lieu de {Ride.Price} : confort {Mathf.RoundToInt(comfort)} %)" : "";
-        Hud.Toast($"Course payée : {paid} FCFA{detail}{(tip > 0 ? $" + {tip} de pourboire" : "")}");
-        SpeechBubble.Say(Moto, tip > 0 ? "Merci chauffeur !" : comfort < 50 ? "Tiens… et apprends à conduire." : "Tiens ton argent.", SpeechBubble.Neutral, 2.6f);
+        Hud.ShowFare(Ride.Destination, Ride.Price, paid, tip, Mathf.RoundToInt(comfort));
+        _engine?.PlayFare();
+        string line = tip > 0 ? "Merci, chauffeur ! Garde la monnaie." : comfort < 50
+            ? "On est arrivés, mon dos aussi !" : "C'est ici. Merci, chauffeur !";
+        LeavePassengerBubble(line, SpeechBubble.Happy);
+        SkipOnboarding();
         EndRide();
     }
 
     private void DropOff()
     {
-        SpeechBubble.Say(Moto, "Arrête ! Je descends ici !", SpeechBubble.Angry, 2.6f);
-        Hud.Toast("Le client est descendu sans payer 😤");
+        LeavePassengerBubble("Doucement ! Je descends ici.", SpeechBubble.Neutral);
+        Hud.Toast("Le client est descendu sans payer");
         EndRide();
+        if (_intro != Intro.Off) SetIntro(Intro.Client);
+    }
+
+    private void LeavePassengerBubble(string text, Color color)
+    {
+        var anchor = new Node3D();
+        City.AddChild(anchor);
+        anchor.GlobalPosition = Moto.PassengerNode?.HeadAnchor?.GlobalPosition ?? Moto.GlobalPosition + Vector3.Up * 2.5f;
+        SpeechBubble.Say(anchor, text, color, height: 0f);
+        GetTree().CreateTimer(2.5, processAlways: false).Timeout += anchor.QueueFree;
     }
 
     private void EndRide()
@@ -397,13 +472,13 @@ public partial class GameManager : Node
     {
         Hud.Toast(reason);
         if (Ride != null && Moto.PassengerNode != null) Moto.PassengerNode.ApplyComfortLoss(40f);
-        GetTree().CreateTimer(2.7).Timeout += () => SpeechBubble.Say(Moto, "Wèèè ma moto…", SpeechBubble.Angry, 2.6f);
+        GetTree().CreateTimer(2.7).Timeout += () => SayRider("Wèèè, ma moto…", SpeechBubble.Neutral);
     }
 
     private void OnImpact(float strength, bool front)
     {
         if (strength > 3f && Ride == null && Rng.Chance(0.3f))
-            SpeechBubble.Say(Moto, "Aïe, la bordure !", SpeechBubble.Neutral, 2.6f);
+            SayRider("Aïe, la bordure !", SpeechBubble.Neutral);
         if (Moto.Condition < 25f && Rng.Chance(0.2f)) Hud.Toast("⚙️ La moto souffre… passe au Garage");
     }
 
@@ -423,10 +498,12 @@ public partial class GameManager : Node
     private void OnHorn()
     {
         _engine?.Horn();
-        SpeechBubble.Say(Moto, "Pim pim !", SpeechBubble.Happy, 2.6f);
+        SayRider("Pim pim !", SpeechBubble.Happy);
         foreach (Node n in GetTree().GetNodesInGroup("pedestrian"))
             if (n is Pedestrian p && p.GlobalPosition.DistanceTo(Moto.GlobalPosition) < 10f) p.OnHorn();
     }
+
+    private void SayRider(string text, Color color) => SpeechBubble.Say(Moto.RiderNode?.HeadAnchor, text, color, height: 0f);
 
     private void OnNails(NailHazard h)
     {

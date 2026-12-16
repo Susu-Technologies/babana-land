@@ -1,5 +1,4 @@
 using Godot;
-using BananaLand.Core;
 
 namespace BananaLand.Vehicle;
 
@@ -11,8 +10,9 @@ public partial class CameraRig : Camera3D
 {
     [Export] public NodePath TargetPath;
     [Export] public float Distance = 5.2f;
-    [Export] public float Height = 2.3f;
-    [Export] public float LookAhead = 3.5f;
+    [Export] public float Height = 3.45f;
+    [Export] public float SideOffset = 0.62f;
+    [Export] public float LookAhead = 4.8f;
     [Export] public float FollowSharpness = 5f;
     private MotoController _moto;
     private float _trauma;
@@ -22,10 +22,14 @@ public partial class CameraRig : Camera3D
     public override void _Ready()
     {
         _moto = GetNode<MotoController>(TargetPath);
-        _moto.Impact += (s, front) => { AddTrauma(Mathf.Clamp(s * 0.09f, 0f, 0.6f)); _seatVel -= s * 0.35f; };
+        _moto.Impact += (s, _) =>
+        {
+            AddTrauma(Mathf.Clamp(s * 0.09f, 0f, 0.6f));
+            _seatVel = Mathf.Max(-3f, _seatVel - s * 0.35f);
+        };
         _moto.Crashed += _ => AddTrauma(0.8f);
         Current = true;
-        GlobalPosition = _moto.GlobalPosition - _moto.GlobalBasis.Z * Distance + Vector3.Up * Height;
+        SnapToTarget();
     }
 
     public void AddTrauma(float t) => _trauma = Mathf.Min(1f, _trauma + t);
@@ -34,16 +38,20 @@ public partial class CameraRig : Camera3D
     public void SnapToTarget()
     {
         Vector3 fwd = _moto.GlobalBasis.Z; fwd.Y = 0; fwd = fwd.Normalized();
-        GlobalPosition = _moto.GlobalPosition - fwd * Distance + Vector3.Up * Height;
+        GlobalPosition = ChasePosition(_moto.GlobalPosition, fwd);
+        LookAt(_moto.GlobalPosition + fwd * LookAhead + Vector3.Up * 0.85f, Vector3.Up);
         _trauma = 0f; _seat = 0f; _seatVel = 0f;
     }
+
+    private Vector3 ChasePosition(Vector3 position, Vector3 forward) =>
+        position - forward * Distance + Vector3.Up * Height + Vector3.Up.Cross(forward) * SideOffset;
 
     public override void _Process(double delta)
     {
         float dt = (float)delta;
         Vector3 p = _moto.GlobalPosition;
         Vector3 fwd = _moto.GlobalBasis.Z; fwd.Y = 0; fwd = fwd.Normalized();
-        Vector3 wanted = p - fwd * Distance + Vector3.Up * Height;
+        Vector3 wanted = ChasePosition(p, fwd);
         GlobalPosition = GlobalPosition.Lerp(wanted, Mathf.Min(1f, dt * FollowSharpness));
 
         // rebond amorti (ressort) sur les chocs
@@ -57,7 +65,7 @@ public partial class CameraRig : Camera3D
         }
         _seat = Mathf.Clamp(_seat, -0.5f, 0.5f);
 
-        LookAt(p + fwd * LookAhead + Vector3.Up * (1.1f + _seat * 0.5f), Vector3.Up);
+        LookAt(p + fwd * LookAhead + Vector3.Up * (0.85f + _seat * 0.5f), Vector3.Up);
         RotateObjectLocal(Vector3.Back, -_moto.Lean * 0.25f);
 
         if (_trauma > 0f)

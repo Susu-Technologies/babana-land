@@ -5,7 +5,7 @@ namespace BananaLand.Audio;
 
 /// <summary>
 /// Son moteur 125 cm³ synthétisé (dent de scie + carré filtrés) dont la fréquence suit la vitesse
-/// et les gaz ; klaxon deux tons. Aucun fichier audio nécessaire.
+/// et les gaz, klaxon deux tons et signal court de paiement.
 /// </summary>
 public partial class EngineSound : AudioStreamPlayer
 {
@@ -14,6 +14,7 @@ public partial class EngineSound : AudioStreamPlayer
     private AudioStreamGeneratorPlayback _pb;
     private float _phase1, _phase2, _lp, _freq = 40f, _gain;
     private float _hornTime, _hornPhase;
+    private AudioStreamPlayer _fare;
     private const float Rate = 22050f;
 
     public override void _Ready()
@@ -23,9 +24,35 @@ public partial class EngineSound : AudioStreamPlayer
         VolumeDb = -6f;
         Play();
         _pb = GetStreamPlayback() as AudioStreamGeneratorPlayback;
+        _fare = new AudioStreamPlayer
+        {
+            Stream = GD.Load<AudioStream>("res://assets/audio/bump_light.ogg"),
+            VolumeDb = -9f,
+            ProcessMode = ProcessModeEnum.Always,
+        };
+        AddChild(_fare);
     }
 
     public void Horn() => _hornTime = 0.35f;
+
+    public override void _ExitTree()
+    {
+        Stop();
+        _pb?.Dispose();
+        _pb = null;
+    }
+
+    public void PlayFare()
+    {
+        _fare.PitchScale = 1.8f;
+        _fare.Play();
+        GetTree().CreateTimer(0.10).Timeout += () =>
+        {
+            if (!IsInstanceValid(_fare)) return;
+            _fare.PitchScale = 2.4f;
+            _fare.Play();
+        };
+    }
 
     public override void _Process(double delta)
     {

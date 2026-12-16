@@ -32,11 +32,11 @@ public partial class Passenger : SeatedCharacter
     private float _speedingTime;
     private float _joltWindow;
 
-    private static readonly string[] Soft = { "Doucement !", "Doucement chauffeur !", "Eh ! Regarde la route !", "Tu veux me casser ?" };
-    private static readonly string[] Hard = { "Aïe ! Mon dos !", "Eh Jésus ! Mon dos !", "Tu me tues là !", "Ma colonne !" };
-    private static readonly string[] Brake = { "Tu freines comme ça ?", "Eh ! J'ai failli tomber !", "Doucement avec le frein !" };
-    private static readonly string[] Lateral = { "On va tomber !", "Pas si penché !", "Tu te prends pour Valentino ?" };
-    private static readonly string[] Fast = { "Ralentis un peu !", "On n'est pas pressés à ce point !", "Tu veux nous tuer ?" };
+    private static readonly string[] Soft = { "Massa, doucement !", "Eh, le dos-d'âne !", "Mon frère, doucement !" };
+    private static readonly string[] Hard = { "Wèèè, mon dos !", "Eh Jésus, mon dos !", "Tu veux me tuer ?", "Ma colonne !" };
+    private static readonly string[] Brake = { "Eh, j'ai failli glisser !", "Massa, préviens quand tu freines !" };
+    private static readonly string[] Lateral = { "Eh, on penche fort !", "Tu nous fais le Grand Prix ?" };
+    private static readonly string[] Fast = { "On n'est pas pressés, hein !", "Ralentis, le quartier est petit !" };
 
     public override void _Ready()
     {
@@ -105,7 +105,9 @@ public partial class Passenger : SeatedCharacter
         _cooldown = 1.6f;
         _joltWindow = 0f;
         ApplyComfortLoss(loss);
-        SpeechBubble.Say(this, text, loss >= 10f ? SpeechBubble.Angry : SpeechBubble.Neutral, height: ReactionBubbleHeight);
+        Say(text, loss >= 10f ? SpeechBubble.Angry : SpeechBubble.Neutral);
         Reaction?.Invoke(text, loss);
     }
+
+    internal void Say(string text, Color color) => SpeechBubble.Say(HeadAnchor, text, color, height: 0f, life: 2.7f);
 }

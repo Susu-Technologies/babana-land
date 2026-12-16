@@ -1,6 +1,6 @@
 # Banana Land — projet Godot 4 (C# / .NET)
 
-Base jouable du jeu : un benskin à Mvog-Mbi, avec une vraie physique de moto (suspension par roue, trottoirs, dos-d'âne, nids-de-poule, chutes), un vrai passager riggé assis derrière le pilote qui encaisse les secousses, et la logique du prototype web (clients, marchandage, essence, garage, crevaisons, objectifs, insultes, minicarte, flèche GPS).
+Incarne un benskin à Mvog-Mbi. Repère les clients qui te font signe, négocie tes courses et soigne leur confort sur les trottoirs, dos-d'âne et nids-de-poule. Au démarrage, les indications sur le guidon, la première cliente et son trajet jusqu'au Carrefour s'affichent en jouant. Le bouton « Passer » les masque. Chaque arrivée payée affiche le prix, le pourboire et le confort.
 
 ## Prérequis
 
@@ -37,9 +37,10 @@ Depuis la racine du dépôt, avec l’exécutable Godot 4.3 .NET et un affichage
 godot --headless --path godot --import
 dotnet build godot/BananaLand.csproj
 godot --path godot -- --screenshots --shots-dir=<dossier-absolu>
+godot --path godot -- --character-metrics
 ```
 
-Le mode capture couvre les poses assises sous trois angles, des manœuvres, la carte et des gros plans d’un groupe du marché, d’un piéton en marche et d’un client. Par défaut, les PNG sont écrits dans `user://screenshots`.
+Le mode capture roule jusqu'à la première cliente, accepte sa course et freine au Carrefour en passant par les mêmes écrans que le jeu. Les PNG `00a` à `00e` couvrent cette séquence. Les vues `03d` à `03g` montrent m2 en selle, l'afro, le foulard et le braquage. Le reste couvre les manœuvres, la carte et la vie du quartier. Par défaut, les PNG sont écrits dans `user://screenshots`.
 
 ## Commandes
 
@@ -116,9 +117,10 @@ godot/
 
 - **Suspension** (`MotoController`) : pour chaque roue, 9 rayons verticaux échantillonnent le sol sous le pneu ; le centre de roue suit un arc de cercle de rayon 0,32 m. Ressort 11 000 N/m + amortisseur 1 300 N·s/m par roue, butée en fin de course. La force est appliquée selon la normale de contact : sur une arête de trottoir elle pousse vers l'arrière (perte de vitesse naturelle). Une vitesse de compression > 1,2 m/s déclenche un « choc » : son, secousse caméra, impulsion de perte de vitesse, usure de la moto, et au-delà de 22 km/h risque de chute.
 - **Conduite** : propulsion roue arrière, freins avant/arrière limités par la charge de chaque roue (la fourche plonge au freinage), adhérence latérale par pneu, angle de braquage max 0,6 rad à l'arrêt qui diminue avec la vitesse (rayon ≈ 2 m à l'arrêt, ≈ 12 m à 60 km/h). Le corps physique reste droit ; l'inclinaison en virage est appliquée au visuel (`LeanPivot`), ce qui évite les chutes absurdes à basse vitesse.
-- **Personnages assis** (`SeatedCharacter`, `Passenger`). Le pilote joue `Driving_Loop` et garde les mains sur les poignées quand la fourche braque. Le passager joue `Sitting_Idle_Loop` avec le modèle du client monté à bord. Les deux clips sont adaptés à la selle et aux repose-pieds. Les ressorts du buste, de la tête et du bassin réagissent à l’accélération mesurée à la selle. Le passager réagit aux chocs, aux freinages, aux virages serrés et aux excès de vitesse. Son confort influe sur le prix payé et le pourboire.
+- **Personnages assis** (`SeatedCharacter`, `Passenger`). Les mains visent le centre des poignées dans le repère de la fourche. La position du bassin et l'inclinaison du buste s'adaptent au modèle. Le contact des chaussures avec les repose-pieds est conservé. Le passager garde son apparence et réagit aux chocs, freinages, virages et excès de vitesse. Son confort influe sur le prix payé et le pourboire.
 - **Ville** (`CityBuilder`) : quadrillage 5 × 5 blocs (comme le prototype), chaussée de 9 m, trottoirs surélevés de 15 cm avec bordures, 10 dos-d'âne de 12 cm, 22 nids-de-poule de 10 cm (vrais trous dans la collision), planches à clous, bâtiments Kenney avec collisions et enseignes, lieux (Marché Mvog-Mbi, Station, Garage de Tonton, Gare routière, Église, Carrefour), 10 piétons en marche, deux groupes de trois sur les trottoirs et 9 voitures (dont 6 taxis jaunes) qui roulent à droite et s'arrêtent devant toi.
-- **Rendu des personnages**. Chaque scène importée est chargée une fois et partagée entre ses instances. En rue, les clips avancent à moins de 35 m de la caméra et les maillages sont masqués au-delà d’environ 55 m.
+- **Repères et carnations**. Les bulles et le « ! » des clients suivent le haut de la coiffure animée. Les créoles sont recalées sur les lobes et les branches des lunettes appartiennent à l'os de tête. L'albédo uni des GLB est corrigé en linéaire avant sa conversion en sRGB. Le tonemapping Filmic et la lumière ambiante conservent du détail à l'ombre.
+- **Rendu à distance**. En dessous de 16 m, les personnages en rue affichent tous leurs détails et s'animent à chaque image. De 16 à 32 m, ils s'animent à environ 12 Hz et masquent bijoux, lunettes, bandeau et ombres. De 32 à 48 m, la pose est figée. Au-delà, le modèle est masqué. Les capsules et déplacements restent actifs. L'option `--character-metrics` affiche les triangles et appels de dessin réels de chaque modèle, isolé en 720p avec le moteur Mobile.
 
 ## Limites connues / à faire
 
