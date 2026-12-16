@@ -671,18 +671,13 @@ for(const site of streetArt.placed){
   for(let i=Math.floor(b.x0/CELL);i<=Math.floor(b.x1/CELL);i++)for(let j=Math.floor(b.z0/CELL);j<=Math.floor(b.z1/CELL);j++)gadd(BG,i*CELL,j*CELL,b);
  }
 }
+// Vendeurs du marché : une place sur deux étals ; ils sont créés en 3D plus bas, une fois person() prêt.
+const vendorSpots=[];
 {const tab=[],um=[],uc=[],pole=[],goods=[],gc=[],P=[0xe8432e,0x2fa6e0,0xf3c614,0xe05aa8,0x4cbf4a,0xff8a1f,0x7a4fd1,0xffffff];
- const cast=['vendeuse','maman','papa','supporter','etudiante','fonctionnaire','benskin'];
- const portraits=cast.map(name=>new T.TextureLoader().load(window.pack?.[name]||'sprites/'+name+'.png'));
  for(let t=0,n=0;t<900&&n<60;t++){const a=R()*6.283,d=4+R()*46,x=MARKET.x+Math.cos(a)*d,z=MARKET.z+Math.sin(a)*d;if(inBuilding(x,z,1.2)||roadInfo(x,z,10).d<-.2)continue;
   if(tab.some(m=>Math.hypot(m.elements[12]-x,m.elements[14]-z)<3.4))continue;const y=H(x,z),r=R()*3;if(n%2===0){
-    const idx=(n/2)%cast.length;
-    const vendor=new T.Sprite(new T.SpriteMaterial({map:portraits[idx],alphaTest:.42}));
     const vx=x+1.35*Math.cos(r),vz=z-1.35*Math.sin(r);
-    if(inBuilding(vx,vz,.5))vendor.visible=false;vendor.center.set(.5,0);vendor.position.set(vx,H(vx,vz)+.08,vz);
-    const h=[2.22,1.87,1.94,1.86,1.85,2.01,1.92][idx];
-    vendor.scale.set(h*[.35,.315,.393,.376,.343,.379,.408][idx],h,1);
-    sc.add(vendor);
+    if(!inBuilding(vx,vz,.5))vendorSpots.push({x:vx,z:vz,sx:x,sz:z,k:n/2});
    }
    tab.push(M4(x,y,z,2.2,1,1.5,r));pole.push(M4(x,y,z,1,1,1));um.push(M4(x,y+3,z,1,1,1,r));uc.push(pick(P));
   for(let k=0;k<3;k++){goods.push(M4(x+(k-1)*.65*Math.cos(r),y+1.25,z-(k-1)*.65*Math.sin(r),.32,.32,.32));gc.push(pick([0xff8a1f,0xf3c614,0x4cbf4a,0xe8432e,0x8bc34a]))}n++}
@@ -725,6 +720,17 @@ const bike=new T.Group(),bodyG=new T.Group();bike.add(bodyG);sc.add(bike);const 
 rider.userData.always=true;bodyG.add(rider);seatAt(rider,1.12,-.32)}
 const SEATS=[[1.02,-.9],[1.05,-1.3],[1.07,-1.7]],seatCache={};
 function seatPerson(slot,i){const k=slot+'_'+i;if(!seatCache[k]){const p=person(i,'Sitting_Idle_Loop',true);p.userData.always=true;p.visible=false;bodyG.add(p);seatAt(p,...SEATS[slot]);seatCache[k]=p}return seatCache[k]}
+// ---------- vendeurs du marché en 3D, tournés vers leur étal (remplacent les anciennes images plates)
+const vendors=[],VENDOR_TOPS=[0xffffff,0xffd9a0,0xb8e0ff,0xffb8c8,0xc8f0b0,0xffe58a],VENDOR_RANGE=MOB?45:60,topCache={};
+for(const v of vendorSpots){
+ const i=v.k%5,g=person(i,v.k%3===1?'Idle_Loop':'Idle_Talking_Loop');
+ const c=(v.k*7+i)%VENDOR_TOPS.length,key=i+'_'+c;
+ g.userData.model.traverse(o=>{if(!o.isMesh||/_ink$/.test(o.name))return;o.castShadow=false;
+  const re=m=>{if(!/Tee|Wrap/.test(m.name)||!c)return m;const k=key+m.name;return topCache[k]||=Object.assign(m.clone(),{color:m.color.clone().multiply(new T.Color(VENDOR_TOPS[c]))})};
+  o.material=Array.isArray(o.material)?o.material.map(re):re(o.material)});
+ g.position.set(v.x,H(v.x,v.z)+.1,v.z);g.rotation.y=Math.atan2(v.sx-v.x,v.sz-v.z);g.visible=false;sc.add(g);vendors.push(g);
+}
+function updVendors(){for(const g of vendors)g.visible=Math.hypot(g.position.x-P.x,g.position.z-P.z)<VENDOR_RANGE}
 // ---------- bulles de dialogue (HTML posé sur la 3D)
 const bubs=[],V=new T.Vector3();
 function say(obj,txt,cls='',dur=2.8,y=2.5){let b=bubs.find(b=>b.obj===obj&&b.cls===cls);if(!b){const e=doc.createElement('div');e.className='bub '+cls;BUB.appendChild(e);b={el:e,obj,cls,y};bubs.push(b)}b.el.textContent=txt;b.t=dur;b.y=y;return b}
@@ -2323,7 +2329,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
   advanceTrip(elapsed);return;
  }
  if(now-lastSave>4000){saveTown();lastSave=now}
- streetEvents();if(ended)return;careerScene();if(paused)return;updateDay(dlgOpen?0:elapsed);streetArt.update(dt,1-sky.material.uniforms.day.value);
+ if(fr%10===0)updVendors();streetEvents();if(ended)return;careerScene();if(paused)return;updateDay(dlgOpen?0:elapsed);streetArt.update(dt,1-sky.material.uniforms.day.value);
  if(!adviser&&dlgOpen!==support)drive(dt);
  if(P.loss||broke()){gameOver();return}
  updatePushing();roadFeedback(dt);
@@ -2353,5 +2359,5 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
  rd.render(sc,cam)}
 $('money').textContent=fmt(P.money);showRep();requestAnimationFrame(frame);
 goButton.style.setProperty('--p','100%');goButton.disabled=false;goButton.id='go';$('ltxt').textContent=saved?.run?'Ta partie t’attend.':'Prêt !';
-window.__bl={COPS,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen},get tuto(){return tuto&&STEPS[tuto.k].id},tutoStart,tutoEnd};
+window.__bl={COPS,vendors,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen},get tuto(){return tuto&&STEPS[tuto.k].id},tutoStart,tutoEnd};
 })();
