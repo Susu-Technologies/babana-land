@@ -6,6 +6,8 @@ import * as control from './control.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {dress} from './outfit.js';
+import {prepModel} from './look.js';
+import {chibify} from './chibi.js';
 import {startMascot} from './mascot.js';
 const names=['f1','m1','f2','m2','f3'],sizes=[2511400,1626188,2748872,1662788,2427400],got=names.map(()=>0);
 const total=sizes.reduce((a,b)=>a+b,0),go=document.getElementById('goSoon'),txt=document.getElementById('ltxt');
@@ -28,20 +30,9 @@ try{
   // Place réservée au benskineur 3D de l'accueil, pour que la carte ne saute pas à son arrivée.
   const intro=document.getElementById('intro');
   if(style==='3d'&&intro){try{const c=document.createElement('canvas');if(c.getContext('webgl2')||c.getContext('webgl'))intro.classList.add('m3d')}catch(e){}}
-  const grad=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
-  const ink=new THREE.MeshBasicMaterial({color:0x1b120c,side:THREE.BackSide});
-  ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * 0.011;')};
-  // Chaque modèle est préparé dès son arrivée ; le benskineur de l'accueil (m1) s'affiche sans attendre les autres.
-  const prep=g=>{
-  // La scène est rendue en sortie linéaire : on garde les couleurs des textures telles quelles.
-  g.scene.traverse(o=>{if(o.isMesh){for(const m of[].concat(o.material)){for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}m.envMapIntensity=0;if(/Chain|Gold/.test(m.name))m.metalness=.4;else{m.metalness=0;m.color.multiplyScalar(/Superhero/i.test(m.name)?1.6:/Eye/i.test(m.name)?1:1.15)}}}});
-  {const add=[];g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;
-    o.material=[].concat(o.material).map(m=>{const t=new THREE.MeshToonMaterial({map:m.map||null,color:m.color,gradientMap:grad,transparent:m.transparent,alphaTest:m.alphaTest});t.name=m.name;return t});
-    if(o.material.length===1)o.material=o.material[0];
-    if(!/^Eye/.test(o.name)){const ol=new THREE.SkinnedMesh(o.geometry,ink);ol.name=o.name+'_ink';ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;add.push([o.parent,ol])}});
-    for(const[p,ol]of add)p.add(ol)}
-  return g};
-  const models=await Promise.all(names.map((n,k)=>loadAsset(n,e=>{got[k]=e.loaded;show()}).then(g=>{prep(g);if(n==='m1'&&style==='3d')try{startMascot(THREE,g,clone)||intro?.classList.remove('m3d')}catch(e){console.warn(e);intro?.classList.remove('m3d')}return g})));
+  // Chaque modèle est préparé dès son arrivée (toon + contour, puis gabarit chibi) ; le benskineur de l'accueil (m1) s'affiche sans attendre les autres.
+  const prep=(g,n)=>{prepModel(THREE,g);try{chibify(THREE,g,n)}catch(e){console.warn('chibi',n,e)}return g};
+  const models=await Promise.all(names.map((n,k)=>loadAsset(n,e=>{got[k]=e.loaded;show()}).then(g=>{prep(g,n);if(n==='m1'&&style==='3d')try{startMascot(THREE,g,clone)||intro?.classList.remove('m3d')}catch(e){console.warn(e);intro?.classList.remove('m3d')}return g})));
   const fleet={};
   progressTo(92);txt.textContent='Les motos arrivent… 92 %';
   await Promise.all(['taxi','sedan','van','suv','hatchback-sports','motorcycle'].map(async name=>{

@@ -32,6 +32,10 @@ export function startMascot(T, gltf, clone) {
   m.traverse(o => {if (o.isMesh) o.frustumCulled = false});
   dress(T, m);
   const body = new T.Group(); body.add(m); sc.add(body);
+  // gabarit réel (chibi : tête ronde, corps court) pour cadrer des claquettes à la casquette
+  body.updateMatrixWorld(true);
+  const bb = new T.Box3(); m.traverse(o => {if (o.isMesh && o.visible && o.geometry) {o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
+  const tall = isFinite(bb.max.y) ? Math.max(1.2, Math.min(2.2, bb.max.y)) : 1.9, wide = isFinite(bb.max.x) ? Math.max(.7, bb.max.x - bb.min.x) : .95;
 
   // Ombre douce sous les pieds (dégradé radial, pas d'aplat)
   const g = document.createElement('canvas'); g.width = g.height = 128;
@@ -60,8 +64,8 @@ export function startMascot(T, gltf, clone) {
     const w = cv.clientWidth || 1, h = cv.clientHeight || 1;
     rd.setSize(w, h, false); cam.aspect = w / h;
     // cadrage : corps entier, des claquettes à la casquette
-    const fit = Math.max(1.95 / (2 * Math.tan(cam.fov * Math.PI / 360)), .95 / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect));
-    cam.position.set(0, 1.02, fit * 1.04); cam.lookAt(0, .92, 0); cam.updateProjectionMatrix();
+    const t = Math.tan(cam.fov * Math.PI / 360), fit = Math.max((tall + .05) / (2 * t), (wide + .15) / (2 * t * cam.aspect));
+    cam.position.set(0, tall * .54, fit * 1.04); cam.lookAt(0, tall * .49, 0); cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(size);
   const frame = now => {
@@ -91,7 +95,7 @@ export function startMascot(T, gltf, clone) {
   host.prepend(cv);
   ro.observe(cv); size();
   requestAnimationFrame(t => {cv.classList.add('on'); frame(t)});
-  Object.assign(api, {POSE, bones, stop, body, cam, get alive() {return alive}});
+  Object.assign(api, {POSE, bones, stop, body, cam, tall, get alive() {return alive}});
   window.__mascot = api;
   return stop;
 }

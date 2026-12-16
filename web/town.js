@@ -1210,7 +1210,7 @@ const COPS=[];
 function barrier(road,k,name){
  const r=road,[x,z,tx,tz]=sidePos(r,k,1,r.w/2+1.4);if(!walkable(x,z,x,z))return false;
  const set=new T.Group();sc.add(set);
- const g=person(3,'Idle_Loop');g.position.set(x,H(x,z)+.1,z);g.rotation.y=Math.atan2(tz,-tx);set.add(g);const cap=new T.Mesh(new T.CylinderGeometry(.32,.36,.22,12),toon(0x23395d));cap.position.y=2.12;g.add(cap);
+ const g=person(3,'Idle_Loop');g.position.set(x,H(x,z)+.1,z);g.rotation.y=Math.atan2(tz,-tx);set.add(g);const hd=BL.models[3].scene.userData.head,hr=hd?hd.r[0]*1.08*1.12:.34,cap=new T.Mesh(new T.CylinderGeometry(hr*.94,hr,.22,14),toon(0x23395d));cap.position.y=hd?(hd.c[1]+hd.r[1]*.78)*1.08:2.12;g.add(cap);
  const cone=new T.Mesh(new T.ConeGeometry(.25,.7,10),toon(0xff6a1a));for(const s of[-1,1]){const k=cone.clone();k.position.set(x+tx*2.5*s-tz*.8,H(x,z)+.35,z+tz*2.5*s+tx*.8);set.add(k)}
  const index=COPS.length,on=manned(index,P.minutes);set.visible=on;
  // Pas de contrôle surprise quand la partie commence à côté d'un poste.
