@@ -6,7 +6,7 @@
 
 // Échelles locales uniformes (elles se cumulent le long de la chaîne d'os).
 const SCALE = {spine_01: .9, neck_01: .6 / .9, Head: 1.92 / .6, thigh_l: .68, thigh_r: .68, foot_l: 1.2 / .68, foot_r: 1.2 / .68,
-  upperarm_l: .94, upperarm_r: .94, hand_l: 1.4, hand_r: 1.4};
+  upperarm_l: 1 / .9, upperarm_r: 1 / .9, hand_l: 1.35, hand_r: 1.35}; // bras gardés à leur longueur : les mains tiennent le guidon
 
 // Chaque personnage : peau, visage, tenue. Couleurs en sortie linéaire (comme le reste de la scène).
 export const LOOKS = {
@@ -161,7 +161,12 @@ export function chibify(T, g, id) {
         v.lerp(tgt, k);
         if (f > .5) rigidHead(geo, i); // tête d'un seul bloc : pas de mélange tête/cou qui étirerait la mâchoire
         n.lerp(d.clone().divideScalar(len).divide(R).normalize(), k).normalize(); nor.setXYZ(i, n.x, n.y, n.z);
-      } else if (wh > 0) v.addScaledVector(field(v), wh); // cheveux, barbe, foulard : suivent la peau la plus proche
+      } else if (wh > 0) { // cheveux, barbe, foulard : suivent la peau la plus proche
+        if (wh > .5) rigidHead(geo, i);
+        if (/^Wrap/.test(o.name) && v.y > C.y + R.y * .5) v.y = C.y + R.y * .5 + (v.y - C.y - R.y * .5) * .5; // foulard moins haut
+        const nape = C.y - R.y * .55; if (/^Hair/.test(o.name) && v.y < nape) v.y = nape + (v.y - nape) * .42; // cheveux longs : la tête grossit, pas leur longueur
+        v.addScaledVector(field(v), wh);
+      }
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     geo.setAttribute('rest0', pos.clone());
@@ -234,7 +239,7 @@ export function chibify(T, g, id) {
   // ---------------------------------------------------------------- peau, visage, tenue
   const face = faceTexture(T, look), fbox = new T.Vector4(C.x, C.y - R.y * .02, R.x * 2.05, R.y * 2.05);
   const recolor = (o, m) => {
-    if (/Superhero/i.test(m.name)) {m.color.setHex(look.skin); faceOn(m, face, fbox, C.z)}
+    if (/Superhero/i.test(m.name)) {m.color.setHex(look.skin); m.emissive.setHex(look.skin).multiplyScalar(.22); faceOn(m, face, fbox, C.z)} // ombre adoucie sur le visage
     else if (/^M_Tee/.test(m.name) && look.tee) {if (look.tee.kind === 'flat') {m.map = null; m.color.set(look.tee.c[0])} else {m.map = fabric(T, look.tee, id.charCodeAt(1)); m.color.setHex(0xffffff)} m.needsUpdate = true}
     else if (/^M_Wrap/.test(m.name) && look.wrap) {m.map = fabric(T, look.wrap, 7); m.color.setHex(0xffffff); m.needsUpdate = true}
     else if (/^M_Pants/.test(m.name) && look.pants != null) {m.map = null; m.color.setHex(look.pants); m.needsUpdate = true}

@@ -19,7 +19,7 @@ const sel = Q.get('only') ? Q.get('only').split(',') : names;
 let x0 = -(sel.length - 1) / 2 * 1.15;
 for (const n of sel) {
   const g = await L.loadAsync('../models/' + n + '.glb');
-  prepModel(T, g); if (chibify) chibify(T, g, n);
+  prepModel(T, g); if (chibify) chibify(T, g, n); if (Q.has('debug')) {const bb = new T.Box3().setFromObject(g.scene); console.log(n, JSON.stringify(g.scene.userData.head), 'top', bb.max.y.toFixed(3))}
   const m = clone(g.scene); m.scale.setScalar(1.08);
   if (Q.has('dress') && n === 'm1') dress(T, m);
   m.traverse(o => {if (o.isMesh) o.frustumCulled = false});

@@ -2356,7 +2356,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
  $('fuelPct').textContent=Math.ceil(P.fuel)+'%';$('kmh').textContent=Math.round(Math.abs(P.v)*3.6);$('fuelbar').style.width=P.fuel+'%';$('fuelbar').style.background=P.fuel<22?'#e0442e':'#4cbf4a';
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
  if(window.__camHook)window.__camHook(cam,{P,peds,clients,taxis,bike});
- rd.render(sc,cam)}
+ if(window.__camOverride)window.__camOverride(cam,T);rd.render(sc,cam)}
 $('money').textContent=fmt(P.money);showRep();requestAnimationFrame(frame);
 goButton.style.setProperty('--p','100%');goButton.disabled=false;goButton.id='go';$('ltxt').textContent=saved?.run?'Ta partie t’attend.':'Prêt !';
 window.__bl={COPS,vendors,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen},get tuto(){return tuto&&STEPS[tuto.k].id},tutoStart,tutoEnd};

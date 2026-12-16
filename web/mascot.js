@@ -35,7 +35,7 @@ export function startMascot(T, gltf, clone) {
   // gabarit réel (chibi : tête ronde, corps court) pour cadrer des claquettes à la casquette
   body.updateMatrixWorld(true);
   const bb = new T.Box3(); m.traverse(o => {if (o.isMesh && o.visible && o.geometry) {o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
-  const tall = isFinite(bb.max.y) ? Math.max(1.2, Math.min(2.2, bb.max.y)) : 1.9, wide = isFinite(bb.max.x) ? Math.max(.7, bb.max.x - bb.min.x) : .95;
+  const tall = isFinite(bb.max.y) ? Math.max(1.2, Math.min(2.2, bb.max.y)) : 1.9, wide = .95; // (la boîte de liaison est en T : largeur de l'idle fixée)
 
   // Ombre douce sous les pieds (dégradé radial, pas d'aplat)
   const g = document.createElement('canvas'); g.width = g.height = 128;

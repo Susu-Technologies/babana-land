@@ -35,20 +35,20 @@ const SLIDE = `#include <color_fragment>
 const KNEE = '.42';
 
 // Gabarit chibi : rest0 garde les coordonnées aux proportions d'origine, sur lesquelles les tailles ci-dessus sont réglées.
-let SRC = 'position';
-function garmentShader(sh, frag, src) {
+let SRC = 'position', skinV = SKIN;
+function garmentShader(sh, frag, src, skin = SKIN) {
   sh.vertexShader = (src === 'rest0' ? 'attribute vec3 rest0;\n' : '') + 'varying vec3 garment;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n garment = ' + src + ';');
-  sh.fragmentShader = 'varying vec3 garment;\n#define KNEE ' + KNEE + '\n#define SKIN ' + SKIN + '\n' + sh.fragmentShader.replace('#include <color_fragment>', frag);
+  sh.fragmentShader = 'varying vec3 garment;\n#define KNEE ' + KNEE + '\n#define SKIN ' + skin + '\n' + sh.fragmentShader.replace('#include <color_fragment>', frag);
 }
 
 // Rend la liste des matériaux de gilet (leur couleur suit le grade en jeu).
 export function dress(T, model, {cap = true} = {}) {
   const vests = [];
   const patch = (m, kind) => {
-    const v = m.clone(), src = SRC;
+    const v = m.clone(), src = SRC, skin = skinV;
     if (kind === 'vest') {v.map = null; v.color.setHex(0xe8f23a); vests.push(v); v.onBeforeCompile = sh => garmentShader(sh, VEST, src); v.customProgramCacheKey = () => 'bl-vest-' + src;}
-    if (kind === 'shorts') {v.color.setHex(0x272b33); v.onBeforeCompile = sh => garmentShader(sh, SHORTS, src); v.customProgramCacheKey = () => 'bl-shorts-' + src;}
-    if (kind === 'slide') {v.color.setHex(0x1d1f22); v.onBeforeCompile = sh => garmentShader(sh, SLIDE, src); v.customProgramCacheKey = () => 'bl-slide-' + src;}
+    if (kind === 'shorts') {v.color.setHex(0x272b33); v.onBeforeCompile = sh => garmentShader(sh, SHORTS, src, skin); v.customProgramCacheKey = () => 'bl-shorts-' + src + skin;}
+    if (kind === 'slide') {v.color.setHex(0x1d1f22); v.onBeforeCompile = sh => garmentShader(sh, SLIDE, src, skin); v.customProgramCacheKey = () => 'bl-slide-' + src + skin;}
     if (kind === 'skin') {v.color.multiplyScalar(m.userData.faceShader ? .92 : .7); if (m.onBeforeCompile) {v.onBeforeCompile = m.onBeforeCompile; v.customProgramCacheKey = m.customProgramCacheKey; v.userData.faceShader = m.userData.faceShader}} // peau plus foncée, comme sur la planche ; le visage dessiné suit
     if (kind === 'sole') {v.color.setHex(0x151515);}
     return v;
@@ -57,6 +57,9 @@ export function dress(T, model, {cap = true} = {}) {
   const meshes = [];
   model.traverse(o => {if (o.isMesh) meshes.push(o)});
   SRC = meshes.some(o => o.geometry?.attributes.rest0) ? 'rest0' : 'position';
+  // mollets et pieds nus de la couleur de la peau du modèle (même assombrissement que la peau)
+  skinV = SKIN;
+  for (const o of meshes) for (const m of [].concat(o.material)) if (m && /Superhero/i.test(m.name)) {const c = m.color.clone().multiplyScalar(m.userData.faceShader ? .92 : .7); skinV = `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`}
   for (const o of meshes) {
     if (/^Chain/.test(o.name)) {o.visible = false; continue}
     if (/_ink$/.test(o.name)) continue;
@@ -79,16 +82,16 @@ function addCap(T, model) {
   // Tête chibi (chibi.js) : centre et rayons dans la pose de liaison ; sinon la tête d'origine.
   const hd = model.userData.head, c = hd ? hd.c : [0, 1.5, .008], r = hd ? hd.r : [.152, .158, .175];
   const dome = new T.Mesh(new T.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * .55), blue);
-  dome.scale.set(r[0] * 1.07, r[1] * 1.0, r[2] * 1.08);
+  dome.scale.set(r[0] * 1.06, r[1] * .78, r[2] * 1.07);
   const brim = new T.Mesh(new T.CylinderGeometry(1, 1, .018 * r[0] / .152, 24, 1, false, Math.PI * .5, Math.PI), dark);
   brim.scale.set(r[0] * 1.07, 1, r[2] * 1.15); brim.position.set(0, .012 * r[1] / .158, -r[2] * .6);
-  const button = new T.Mesh(new T.SphereGeometry(.018 * r[0] / .152, 8, 6), dark); button.position.y = r[1] * 1.0;
+  const button = new T.Mesh(new T.SphereGeometry(.018 * r[0] / .152, 8, 6), dark); button.position.y = r[1] * .78;
   g.add(dome, brim, button);
   for (const m of [dome, brim]) {const o = new T.Mesh(m.geometry, ink); o.scale.copy(m.scale).multiplyScalar(1.06); o.position.copy(m.position); o.position.y -= .004; g.add(o)}
   g.traverse(o => {if (o.isMesh) {o.castShadow = true; o.frustumCulled = false}});
   g.name = 'cap';
   // Position dans l'espace du modèle (pose de liaison), puis rattachement à l'os.
-  g.position.set(c[0], c[1] + r[1] * .22, c[2] - r[2] * .08); g.rotation.x = -.12;
+  g.position.set(c[0], c[1] + r[1] * .4, c[2] - r[2] * .1); g.rotation.x = -.12;
   const root = model.children[0] || model;
   model.add(g); g.updateMatrixWorld(true);
   head.attach(g);
