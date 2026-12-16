@@ -2,6 +2,9 @@
 (()=>{'use strict';
 const T=window.THREE,BL=window.BL,D=window.MVOG,doc=document,$=id=>doc.getElementById(id);
 const MOB=matchMedia('(pointer:coarse)').matches;
+let tuto=null;// première course guidée (voir plus bas)
+// Le bouton de l'accueil ne prend l'id « go » qu'une fois la ville prête.
+const goButton=document.getElementById('goSoon');
 let seed=20261211;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[(R()*a.length)|0],clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,r50=v=>Math.round(v/50)*50;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const add=(tag,attrs,html='')=>{const e=doc.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.innerHTML=html;doc.body.appendChild(e);return e};
@@ -13,18 +16,10 @@ add('div',{id:'speed',class:'card'},'<span id="kmh">0</span> <small>km/h</small>
 add('div',{id:'joy','aria-label':'Direction'},'<i></i>');
 add('div',{id:'gaz',class:'rb',role:'button','aria-label':'Gaz'},'GAZ');
 add('div',{id:'frein',class:'rb',role:'button','aria-label':'Frein'},'FREIN');
-add('div',{id:'pim',class:'rb',role:'button','aria-label':'Klaxon'},'PIM');
+add('div',{id:'pim',class:'rb',role:'button','aria-label':'Klaxon'},'KLAXON');
 add('div',{id:'dlg',class:'card',role:'dialog','aria-live':'polite'});
 add('div',{id:'toast',class:'card',role:'status'});
 const BUB=add('div',{id:'bubbles'});
-add('div',{id:'intro'},`<div class="card"><h2>Mvog-Mbi, Yaoundé</h2><p>Tu débutes comme benskineur. Enchaîne les objectifs et deviens la <b>Légende de Mvog-Mbi</b>.</p><ul>
-<li><b>Rouler</b> : flèches ou ZQSD / WASD, ou joystick + GAZ / FREIN</li>
-<li>Appuie sur <b>Parler</b> ou E à l’arrêt pour demander ton chemin.</li>
-<li><b>Klaxon</b> : Espace ou PIM. Les piétons se poussent… ou râlent.</li>
-<li><b>Clients</b> : arrête-toi près d'une bulle jaune <b>!</b> et négocie. Tu peux en prendre plusieurs : à deux derrière ça passe, à trois ils râlent et tu risques l’amende aux barrages 👮.</li>
-<li><b>Courses</b> : la flèche montre la destination la plus proche. Roule doux, ta réputation ⭐ fait monter les prix.</li>
-<li><b>Essence</b> : appuie sur F ou Essence. À sec, pousse à deux mains. En côte, négocie avec le client avant de le laisser partir. Sans argent ni essence, la partie se termine.</li></ul>
-<button class="t" id="go">On y va !</button> <a href="classic.html">Ancien parcours</a><small>Carte : © contributeurs OpenStreetMap (ODbL). Relief : SRTM 30 m (OpenTopoData).</small></div>`);
 // ---------- rendu
 // Même simulation, fond cartographique précalculé pour les appareils sans WebGL.
 function makeMapRenderer(){
@@ -91,7 +86,7 @@ try{
  rd.setPixelRatio(Math.min(devicePixelRatio,MOB?1.25:1.5));
 }catch(error){
  console.warn(error);rd=makeMapRenderer();
- $('intro').querySelector('h2').textContent='Mvog-Mbi • vue du dessus';
+ $('lmode').textContent='Vue du dessus (sans 3D) · ';
 }
 rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;rd.domElement.id='gl';doc.body.prepend(rd.domElement);
 const sc=new T.Scene();sc.fog=new T.Fog(0xffd99a,150,MOB?420:620);
@@ -850,7 +845,7 @@ function restoreTown(){
    Object.assign(c,{state:'riding',g:c.pool[trip.i],dest,ty:trip.ty,name:trip.name,rose:trip.regular==='rose'});
    riders.push({...trip,c,dest});
   }
-  layoutSeats();$('go').textContent='Reprendre';
+  layoutSeats();goButton.textContent='Continuer';$('newGame').hidden=false;
  }catch{}
 }
 function pause(value){
@@ -864,7 +859,7 @@ function pause(value){
 function mapView(){
  if($('promo')||ended||!P.started||adviser||dlgOpen===support)return;
  expanded=!expanded;$('map').width=$('map').height=expanded?800:300;$('map').classList.toggle('large',expanded);
- if(expanded)fillPlaces();pause(expanded);drawMap();
+ if(expanded){fillPlaces();tip('map','Trait turquoise : ton trajet. Pointillés violets : un autre chemin possible.',8)}pause(expanded);drawMap();
 }
 $('map').onclick=mapView;
 stop.onclick=()=>expanded?mapView():pause(!paused);
@@ -1134,7 +1129,7 @@ function placeClient(c,minD=45,maxD=170){
  c.rose=career.grade>=2&&!riders.some(r=>r.regular)&&!clients.some(o=>o!==c&&o.rose&&o.state!=='gone')&&R()<.6;
  c.parcel=c.rose&&career.grade===3&&!career.stats.parcels;
 for(let t=0;t<15;t++){const s=roadSpot(minD,maxD,4);if(!s)continue;const r=s[3],side=R()<.5?1:-1,[x,z,tx,tz]=sidePos(r,s[4],side,r.w/2+1.2);if(!walkable(x,z,x,z))continue;
- const far=DEST.filter(d=>{const q=Math.hypot(d.x-x,d.z-z);return c.parcel?d.k==='bus_station':q>220&&q<longestTrip()});if(!far.length)continue;
+ const far=DEST.filter(d=>{const q=Math.hypot(d.x-x,d.z-z);return c.parcel?d.k==='bus_station':tuto?q>150&&q<400&&d.k!=='bus_station':q>220&&q<longestTrip()});if(!far.length)continue;
  const destination=pick(far);
  if(!streets.plan(x,z,destination)||!streets.plan(P.x,P.z,{x,z,stopRadius:5.5}))continue;
  const ty=c.rose?TYPES[1]:pick(clientTypes()),fem=c.rose||R()<.55||ty.k==='maman'||ty.k==='commerçante';if(c.g)c.g.visible=false;
@@ -1152,6 +1147,7 @@ function openTalk(c){c.state='talk';unsay(c.g,'ex');const route=streets.plan(P.x
  if(n===2&&R()<.55){refuse(c,pick(['Vous êtes déjà deux derrière, je vais m\'asseoir où ?','Trois sur la moto ? La police va nous attraper !']));return}
  const same=riders.find(r=>{const a=Math.atan2(r.dest.x-P.x,r.dest.z-P.z),b=Math.atan2(c.dest.x-P.x,c.dest.z-P.z);return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<.6});
  const greet=pick(['Bonsoir chauffeur','On dit quoi benskin','Chauffeur','Mon frère','Mbom']);
+ if(!tuto&&P.rides>=1)tip('haggle','Tu peux demander plus : +50, +100… Mais trop cher, le client part.',8);
  talkRound(c,`« ${c.rose?esc(roseLine(career.regulars.rose))+(c.parcel?' J’ai un colis pour ma sœur à Mokolo, il part par le car.':''):greet+' !'} ${esc(c.dest.name)}… ${c.offer} francs ? »`+(n?` <small>(${n===1?'il y a déjà quelqu\'un derrière':'ça fera trois derrière'})</small>`:''),same)}
 function infoChips(c,same){const ri=c.route,ch=[`📍 ${Math.round(c.dist)} m`];if(ri.climb>8)ch.push(`⛰ montée ${Math.round(ri.climb)} m`);if(ri.dirt>.4)ch.push('🟫 piste en terre');if(same)ch.push('↗ même direction que '+same.c.name);ch.push(c.ty.lbl);return ch.map(s=>`<span>${esc(s)}</span>`).join('')}
 function talkRound(c,line,same){const o=c.offer;dialog(c,c.name,line,[{t:`D'accord : ${o} F`,f:()=>accept(c,o)},{t:`+50 → ${o+50}`,c:'alt',f:()=>counter(c,o+50)},{t:`+100 → ${o+100}`,c:'alt',f:()=>counter(c,o+100)},{t:`+200 → ${o+200}`,c:'alt',f:()=>counter(c,o+200)},{t:'Laisse',c:'no',f:()=>{closeDlg();say(c.g,'Tchuip…','',2);c.state='wait';c.cool=8;say(c.g,'!','ex',1e9,2.6)}}],infoChips(c,same))}
@@ -1175,9 +1171,9 @@ function updClients(dt){for(const c of clients){c.t-=dt;c.cool-=dt;if(c.state===
  if(c.state==='wait'){if(dist>230){placeClient(c);continue}
   if(dist<35&&R()<dt*.25&&!dlgOpen)say(g,pick(['Moto ! Moto !','Benskin ! Ici !','Chauffeur !','Tssst ! Moto !']),'',2,2.5);
   if(P.rep<2&&c.cool<=0&&dist<6&&Math.random()<.6){c.cool=16;say(g,'Je vais attendre un autre chauffeur.');return}
-  if(P.fuel>0&&!dlgOpen&&c.cool<=0&&dist<6&&Math.abs(P.v)<1.6&&walkable(g.position.x,g.position.z,P.x,P.z)){c.state='come';c.t=2.2;g.userData.play('Walk_Loop',.9)}}
+  if(P.fuel>0&&!dlgOpen&&c.cool<=0&&dist<(tuto?9:6)&&Math.abs(P.v)<1.6&&walkable(g.position.x,g.position.z,P.x,P.z)){c.state='come';c.t=2.2;g.userData.play('Walk_Loop',.9)}}
  else if(c.state==='come'){
-  if(dist>7||Math.abs(P.v)>2||!walkable(g.position.x,g.position.z,P.x,P.z)){
+  if(dist>(tuto?10:7)||Math.abs(P.v)>2||!walkable(g.position.x,g.position.z,P.x,P.z)){
    c.state='wait';c.cool=2;g.userData.play('Idle_Talking_Loop');continue
   }
   g.rotation.y=Math.atan2(-dx,-dz);
@@ -1235,6 +1231,7 @@ for(const p of POIS.filter(p=>p.k==='police')){const ri=roadInfo(p.x,p.z,40);if(
  if(barrier(r,k,'Barrage'))extra++;
 }}
 function nextBarrier(range=90){
+ if(tuto)return null;
  const [fx,fz]=fwd();let best=null;
  for(const c of COPS){
   const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);
@@ -1269,6 +1266,7 @@ function policeStop(c,verdict){
  ask('« '+verdict.reason+' Amende : '+verdict.fine+' francs. »',verdict.fine,true);
 }
 function checkBarriers(){
+ if(tuto)return;
  for(const [i,c] of COPS.entries()){
   const d=Math.hypot(c.x-P.x,c.z-P.z);
   if(d>80){c.on=manned(i,P.minutes);c.set.visible=c.on}
@@ -1859,7 +1857,7 @@ function paintRoute(mp){
   for(const p of route.path)mc.lineTo(...mp(p.x,p.z));
   mc.lineWidth=width;mc.strokeStyle=color;mc.stroke();
  }
- if(plan.gain>0){
+ if(plan.gain>0&&!tuto){
   mc.setLineDash([11,8]);stroke(preferShort?plan.fast:plan.short,'#fff6df',8);
   stroke(preferShort?plan.fast:plan.short,'#7546a4',5);mc.setLineDash([]);
  }
@@ -2076,7 +2074,7 @@ function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>Math.hypot(o.
  else if(detour){tgt=detour;txt=esc(detour.name)+' · '+Math.round(dd(detour))+' m'}
  else if(riders.length){const r=active;tgt=r.dest;txt=`${r.dest.icon} ${esc(r.name)} → ${esc(r.dest.name)} · ${Math.round(dd(tgt))} m`+(riders.length>1?` <small>(+${riders.length-1})</small>`:'')}
  else if(P.fuel<22){tgt=stationTarget()||FUEL.reduce((a,f)=>!a||dd(f)<dd(a)?f:a,null);txt=`⛽ Presque vide : ${esc(tgt?.name||'station')} · ${tgt?Math.round(dd(tgt)):0} m`}
- else{let b=null,bd=1e9;for(const c of clients)if(c.state==='wait'&&c.g.visible){const d=Math.hypot(c.g.position.x-P.x,c.g.position.z-P.z);if(d<bd){bd=d;b=c}}tgt=b&&{x:b.g.position.x,z:b.g.position.z,stopRadius:5.5,name:'Client à prendre • '+b.name};txt=b?`Client « ! » à ${Math.round(bd)} m : arrête-toi à côté`:'Cherche un client…'}
+ else{let b=null,bd=1e9;for(const c of clients)if(c.state==='wait'&&c.g.visible){const d=Math.hypot(c.g.position.x-P.x,c.g.position.z-P.z);if(d<bd){bd=d;b=c}}tgt=b&&{x:b.g.position.x,z:b.g.position.z,stopRadius:5.5,name:'Client à prendre • '+b.name};txt=b?`Client « ! » · ${Math.round(bd)} m`:'Roule : un client « ! » va apparaître'}
  if(P.fuel>0&&riders.length&&!dlgOpen&&!detour){const r=active;beacon.visible=true;beacon.position.set(r.dest.x,H(r.dest.x,r.dest.z)+20,r.dest.z)}else beacon.visible=false;
  focusTarget=tgt;
  const route=navigate(tgt);
@@ -2088,7 +2086,7 @@ function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>Math.hypot(o.
  const reminder=roadReminder(route,tgt);
  const aim=goal(career),post=dlgOpen?null:nextBarrier();
  dropThird.hidden=!post||riders.length<3||Math.abs(P.v)>1;
- const head=aim?'<small class="goal">🎯 '+esc(aim.label)+(aim.target>1?' · '+(Math.floor(aim.now*10)/10).toLocaleString('fr-FR')+' / '+aim.target.toLocaleString('fr-FR'):'')+'</small>':career.grade<4?'<small class="goal">🎯 Encore une course pour ta promotion</small>':'';
+ const head=tuto?'':aim?'<small class="goal">🎯 '+esc(aim.label)+(aim.target>1?' · '+(Math.floor(aim.now*10)/10).toLocaleString('fr-FR')+' / '+aim.target.toLocaleString('fr-FR'):'')+'</small>':career.grade<4?'<small class="goal">🎯 Encore une course pour ta promotion</small>':'';
  const alert=post?'<small class="police">👮 Contrôle à '+Math.round(post.d/5)*5+' m · 40 km/h et 2 passagers maximum</small>':'';
  const html=head+alert+arrow+txt+(reminder?'<small class="turnHint">'+esc(reminder)+'</small>':'');if(html!==lastMission){$('mission').innerHTML=html;lastMission=html}}
 const placeLayer=add('div',{id:'places'});
@@ -2194,7 +2192,115 @@ function updCam(dt){
  if(P.shake>0){look.x+=(R()-.5)*P.shake;look.y+=(R()-.5)*P.shake;P.shake=Math.max(0,P.shake-dt)}cam.lookAt(look);cam.rotateX(bounce*.038);cam.rotateZ(-P.steer*clamp(P.v/12,0,1)*.038+bounce*.03)}
 // ---------- boucle
 function resize(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?72:60;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
-$('go').onclick=()=>{$('intro').remove();P.started=true;last=performance.now();syncAudio();if(P.errand)showTrip()};
+// ---------- première course guidée et découverte progressive
+// Une consigne à la fois ; l'étape avance quand le joueur a réussi l'action. Sauvegardé dans career.tutorial.
+// career.seen garde les bulles « première fois » déjà montrées (police, essence, carte…).
+const coach=add('div',{id:'coach',class:'card',role:'status','aria-live':'polite'},'<span id="coachStep"></span><p id="coachText"></p><div class="coachRow"><button class="t" id="coachOk">Compris</button><button id="coachSkip">Passer le tutoriel</button></div>');
+coach.hidden=true;
+const tipQueue=[];let tipT=0,tipOpen=null;
+const keyCap=k=>'<kbd>'+k+'</kbd>';
+function coachShow(html,{step='',ok=false,skip=false}={}){
+ coach.hidden=false;$('coachStep').textContent=step;$('coachStep').hidden=!step;
+ if($('coachText').innerHTML!==html)$('coachText').innerHTML=html;
+ $('coachOk').hidden=!ok;$('coachSkip').hidden=!skip;
+}
+// Sur téléphone en portrait, la bulle se cale juste sous l'objectif, quelle que soit sa hauteur.
+function placeCoach(){
+ if(coach.hidden)return;
+ const m=$('mission'),r=m.getBoundingClientRect(),portrait=innerWidth<=640&&innerHeight>innerWidth;
+ coach.style.top=portrait&&!coach.classList.contains('done')&&!m.hidden&&r.height?Math.round(r.bottom+14)+'px':'';
+}
+function highlight(id){for(const e of doc.querySelectorAll('.coachHL'))if(e.id!==id)e.classList.remove('coachHL');if(id)$(id)?.classList.add('coachHL')}
+const tutoWanted=()=>{
+ let forced=null;try{forced=localStorage.getItem('bl-tuto')}catch{}
+ if(forced==='0')return false;
+ // Les tests automatisés existants jouent sans tutoriel, sauf demande explicite (bl-tuto = 1).
+ if(navigator.webdriver&&forced!=='1')return false;
+ return !career.tutorial&&!career.stats.rides&&!P.rides&&!riders.length;
+};
+const dd2=o=>Math.hypot(o.x-P.x,o.z-P.z);
+const STEPS=[
+ {id:'gas',hl:'gaz',txt:()=>MOB?'Maintiens <b>GAZ</b> pour avancer':'Maintiens '+keyCap('↑')+' ou '+keyCap('Z')+' pour avancer',
+  done:s=>s.metres>12},
+ {id:'turn',hl:'joy',txt:()=>MOB?'Pousse le <b>joystick</b> à gauche ou à droite pour tourner':'Tourne avec '+keyCap('←')+' '+keyCap('→')+' ou '+keyCap('Q')+' '+keyCap('D'),
+  done:s=>s.turn>1.1},
+ {id:'find',txt:()=>'Un client t’attend ! Suis la <b class="coachArrow">⬆</b> flèche jusqu’au <b class="coachEx">!</b>',
+  enter:s=>{s.client=nearClient()},done:s=>s.client&&s.client.state==='wait'&&dd2(s.client.g.position)<16},
+ {id:'stop',hl:'frein',txt:()=>(MOB?'Appuie sur <b>FREIN</b>':'Freine avec '+keyCap('↓'))+' et arrête-toi tout près du client',
+  done:s=>dlgOpen===s.client},
+ {id:'deal',txt:s=>'Il propose <b>'+fmt(s.client.offer)+'</b>. '+(MOB?'Touche':'Clique sur')+' <b>« D’accord »</b>'+(MOB?'':' ou '+keyCap('1')),
+  done:()=>riders.length>0},
+ {id:'ride',txt:s=>'C’est parti ! Suis la flèche jusqu’à <b>'+esc(riders[0]?.dest.name||'sa destination')+'</b>',
+  done:()=>riders[0]&&dd2(riders[0].dest)<60},
+ {id:'drop',hl:'frein',txt:()=>'Tu arrives : arrête-toi dans la <b>colonne jaune</b>',
+  done:s=>P.rides>s.rides0},
+ {id:'paid',txt:s=>'Bravo ! <b>+'+fmt(s.gain)+'</b> payés à l’arrivée. Roule doux : ta note ⭐ fait monter les prix.'},
+];
+// Première course courte : une destination à 150-400 m du client, joignable par la route.
+function shortTrip(c){
+ const {x,z}=c.g.position,list=DEST.filter(d=>{const q=Math.hypot(d.x-x,d.z-z);return q>150&&q<400&&d.k!=='bus_station'});
+ for(let n=0;n<8&&list.length;n++){const d=list.splice((R()*list.length)|0,1)[0];if(streets.plan(x,z,d)){c.dest=d;return}}
+}
+function nearClient(){
+ let best=null,bd=1e9;
+ for(const c of clients)if(c.state==='wait'&&c.g?.visible){const d=dd2(c.g.position);if(d<bd){bd=d;best=c}}
+ if(best&&bd<110){shortTrip(best);return best}
+ const c=clients.find(c=>c.state!=='riding'&&c.state!=='talk')||clients[0];
+ return placeClient(c,28,70)?c:best;
+}
+function tutoStart(){
+ if(!tutoWanted())return;
+ tuto={k:0,metres:0,turn:0,h:P.h,x:P.x,z:P.z,rides0:P.rides,money0:P.money,gain:0};
+ doc.body.classList.add('tuto');tutoShow();
+}
+function tutoShow(){
+ const s=tuto,st=STEPS[s.k];st.enter?.(s);
+ highlight(st.hl);doc.body.classList.toggle('tutoDeal',st.id==='deal');
+ coachShow(st.txt(s),{step:st.id==='paid'?'':'Étape '+(s.k+1)+' / '+(STEPS.length-1),ok:st.id==='paid',skip:st.id!=='paid'});
+ coach.classList.toggle('done',st.id==='paid');doc.body.classList.toggle('tutoPaid',st.id==='paid');$('coachOk').textContent=st.id==='paid'?'À moi de jouer !':'Compris';
+}
+function tutoEnd(){
+ tuto=null;career.tutorial=true;highlight(null);
+ doc.body.classList.remove('tuto','tutoDeal','tutoPaid');$('coachOk').textContent='Compris';coach.hidden=true;coach.classList.remove('done');saveTown();
+}
+function tutoUpdate(dt){
+ const s=tuto,st=STEPS[s.k];
+ s.metres+=Math.hypot(P.x-s.x,P.z-s.z);s.x=P.x;s.z=P.z;
+ if(Math.abs(P.v)>1)s.turn+=Math.abs(Math.atan2(Math.sin(P.h-s.h),Math.cos(P.h-s.h)));s.h=P.h;
+ // Retours en arrière quand la situation change (client parti, prix refusé).
+ if(['find','stop'].includes(st.id)&&dlgOpen&&clients.includes(dlgOpen)){s.client=dlgOpen;s.k=4;return tutoShow()}
+ if(['find','stop','deal'].includes(st.id)&&riders.length){s.k=5;return tutoShow()}
+ if(st.id==='find'){const c=clients.find(c=>c.state==='wait'&&c.g?.visible&&dd2(c.g.position)<16);if(c)s.client=c}
+ if(st.id==='stop'&&(!s.client||!['wait','come','talk'].includes(s.client.state))){s.k=2;return tutoShow()}
+ if(st.id==='deal'&&!dlgOpen&&!riders.length){s.k=3;return tutoShow()}
+ if(st.id==='deal'&&$('coachText').textContent.indexOf(fmt(s.client.offer))<0)tutoShow();
+ if(st.id==='paid'||!st.done(s))return;
+ if(STEPS[s.k+1].id==='paid')s.gain=Math.max(0,P.money-s.money0);
+ s.k++;tutoShow();beep(990,.06,'triangle',.05);
+}
+$('coachSkip').onclick=()=>{tutoEnd();tip('skip','Tutoriel passé. Repère les « ! » et arrête-toi à côté. Bonne route !')};
+$('coachOk').onclick=()=>{if(tuto)tutoEnd();else hideTip()};
+// Bulle d'une ligne la première fois qu'un système apparaît.
+function tip(id,html,seconds=7){
+ if(tuto||(career.seen||{})[id]||tipQueue.some(t=>t.id===id)||tipOpen===id)return;
+ career.seen={...career.seen,[id]:1};saveTown();tipQueue.push({id,html,seconds});
+}
+function hideTip(){tipOpen=null;tipT=0;coach.hidden=true;coach.classList.remove('tip')}
+function tipsUpdate(dt){
+ if(tuto)return;
+ if(tipOpen){tipT-=dt;if(tipT<=0)hideTip();return}
+ const t=tipQueue.shift();if(!t)return;
+ tipOpen=t.id;tipT=t.seconds;coach.classList.add('tip');coachShow(t.html,{ok:true});
+}
+function discover(){
+ if(tuto||!P.started)return;
+ if(P.fuel<=0)tip('dry',MOB?'Panne sèche ! Maintiens <b>GAZ</b> pour pousser, ou touche <b>Essence</b> pour de l’aide.':'Panne sèche ! Maintiens '+keyCap('↑')+' pour pousser, ou '+keyCap('F')+' pour de l’aide.',9);
+ else if(P.fuel<22)tip('lowfuel','⛽ Essence basse : la flèche te mène à la station. Arrêté, touche <b>Essence</b>'+(MOB?'':' ou '+keyCap('F'))+'.',9);
+ if(riders.length===1&&P.rides>=1&&Math.abs(P.v)>2)tip('two','Tu peux prendre un 2ᵉ client en route. À trois, la police verbalise.',8);
+ if(P.rides>=2&&!riders.length&&Math.abs(P.v)<.5)tip('talk','Perdu ? Arrête-toi près d’un passant et touche <b>Parler</b>'+(MOB?'':' ou '+keyCap('E'))+'.',8);
+}
+goButton.onclick=()=>{$('intro').remove();P.started=true;last=performance.now();syncAudio();if(P.errand)showTrip();else tutoStart()};
+$('newGame').onclick=()=>{if(window.confirm('Nouvelle partie à 6 h avec 1 000 FCFA ? Tu gardes ton grade.')){writeSave(null);location.reload()}};
 restoreTown();
 let last=performance.now(),fr=0;
 const restartNow=add('button',{id:'restartNow',class:'card'},'Recommencer');
@@ -2250,11 +2356,14 @@ function frame(now){requestAnimationFrame(frame);const elapsed=clamp((now-last)/
  if(walking)grip();
  sun.position.copy(bike.position).add(SUN);sun.target.position.copy(bike.position);sky.position.copy(cam.position);hills.position.copy(cam.position);
  if(beacon.visible)beacon.material.opacity=.25+.12*Math.sin(now/200);
+ if(tuto)tutoUpdate(dt);else{discover();tipsUpdate(dt)}
+ placeCoach();
  updCam(dt);cam.updateMatrixWorld();mission();labels();if(fr%3===0)drawMap();drawBubbles(dt);
  $('fuelPct').textContent=Math.ceil(P.fuel)+'%';$('kmh').textContent=Math.round(Math.abs(P.v)*3.6);$('fuelbar').style.width=P.fuel+'%';$('fuelbar').style.background=P.fuel<22?'#e0442e':'#4cbf4a';
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
  if(window.__camHook)window.__camHook(cam,{P,peds,clients,taxis,bike});
  rd.render(sc,cam)}
 $('money').textContent=fmt(P.money);showRep();requestAnimationFrame(frame);
-window.__bl={COPS,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen}};
+goButton.style.setProperty('--p','100%');goButton.disabled=false;goButton.id='go';$('ltxt').textContent=saved?.run?'Ta partie t’attend.':'Prêt !';
+window.__bl={COPS,barrier:nextBarrier,careerEvent,placeClient,saveTown,get career(){return career},streetArt,FUEL,bike,bodyG,get rough(){return rough},dust,arm,grade,roadInfo,H,get ended(){return ended},fuelOptions,roundTrip,walker,rider,sky,engineState:()=>engine,get walking(){return walking},get adviser(){return adviser},get detour(){return detour},streets,clearPath,walkable,DEST,get guidance(){return guidance},P,peds,clients,taxis,POIS,openTalk,accept,counter,horn,get riders(){return riders},get dlg(){return dlgOpen},get tuto(){return tuto&&STEPS[tuto.k].id},tutoStart,tutoEnd};
 })();

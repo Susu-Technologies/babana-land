@@ -1,5 +1,13 @@
 # Journal de progression
 
+## 2026-12-16
+
+- **Clarté pour un non-joueur (version web).** Retour de Steve : « l’expérience, j’ai du mal à comprendre ». Nouvelle page d’accueil : une phrase, trois étapes illustrées (repérer le « ! », s’arrêter, suivre la flèche), commandes de l’appareil détecté (tactile ou clavier), gros bouton Jouer / Continuer rempli par la barre de chargement. L’ancien encadré de six paragraphes a disparu.
+- **Première course guidée.** Sept consignes courtes dans une grosse bulle, chacune validée par l’action (avancer 12 m, tourner, rejoindre le client, s’arrêter, « D’accord », suivre la flèche, s’arrêter à destination), puis le paiement expliqué. Course courte (150 à 400 m), seul le bouton « D’accord » reste dans la négociation, bouton à presser mis en valeur. « Passer le tutoriel » à tout moment ; drapeau career.tutorial sauvegardé, compatible avec les anciennes sauvegardes.
+- **Divulgation progressive.** Pendant la première course : pas de police, ni itinéraire violet, ni Parler, Essence, vue aérienne, horloge, grade ou statistiques. Ensuite, une bulle d’une ligne la première fois : essence basse, panne sèche, grande carte, négociation, 2ᵉ passager, passants (career.seen). Le barrage garde sa ligne rouge d’annonce à 90 m dans l’objectif.
+- **HUD.** Couleurs de la DA (crème #FFF4DC, vert forêt #14301F, latérite #E2652B, banane #FFC93C). Sur téléphone, argent / son-pause / mini-carte sur une rangée, objectif sur une ligne pleine largeur dessous, flèche orange ronde. GAZ, FREIN et KLAXON agrandis, joystick libellé « TOURNER ».
+- **Tests.** Nouveau scénario tuto.cjs (PC, téléphone, sans WebGL) avec captures. Chromium de Playwright possible à la place d’Edge via tests/pw-local.cjs. Reste à faire : essai par Steve sur son téléphone.
+
 ## 2026-12-14
 
 - **Cap fixé, aucun code modifié.** Conception « Un Mvog-Mbi vivant » écrite dans `docs/superpowers/specs/`, feuille de route refaite en cinq étapes.

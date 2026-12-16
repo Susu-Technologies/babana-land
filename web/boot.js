@@ -6,8 +6,10 @@ import * as control from './control.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 const names=['f1','m1','f2','m2','f3'],sizes=[2511400,1626188,2748872,1662788,2427400],got=names.map(()=>0);
-const total=sizes.reduce((a,b)=>a+b,0),bar=document.getElementById('lbar'),txt=document.getElementById('ltxt');
-const show=()=>{const n=got.reduce((a,b)=>a+b,0);bar.style.width=Math.min(100,n/total*100)+'%';txt.textContent=(n/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' Mo'};
+const total=sizes.reduce((a,b)=>a+b,0),go=document.getElementById('goSoon'),txt=document.getElementById('ltxt');
+// La barre de progression remplit le bouton Jouer ; les modèles représentent 90 %, la ville le reste.
+const progressTo=p=>{go.style.setProperty('--p',p+'%');txt.textContent='Mvog-Mbi se construit… '+p+' %'};
+const show=()=>progressTo(Math.round(Math.min(90,got.reduce((a,b)=>a+b,0)/total*90)));
 const manager=new THREE.LoadingManager();
 if(window.pack)manager.setURLModifier(path=>path.endsWith('colormap.png')?pack.colormap:path);
 const loader=new GLTFLoader(manager);
@@ -33,7 +35,7 @@ try{
     if(!/^Eye/.test(o.name)){const ol=new THREE.SkinnedMesh(o.geometry,ink);ol.name=o.name+'_ink';ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;add.push([o.parent,ol])}});
     for(const[p,ol]of add)p.add(ol)}
   const fleet={};
-  txt.textContent='Préparation des véhicules…';
+  progressTo(92);txt.textContent='Les motos arrivent… 92 %';
   await Promise.all(['taxi','sedan','van','suv','hatchback-sports','motorcycle'].map(async name=>{
     const {scene}=await loadAsset(name);
     scene.traverse(o=>{
@@ -50,7 +52,7 @@ try{
   const script=document.createElement('script');
   if(window.pack)script.textContent=window.townSource;
   else script.src=window.MVOG?'town.js':'game.js';
-  script.onload=()=>document.getElementById('load')?.remove();
+  script.onload=()=>{};
   script.onerror=()=>{txt.textContent='Chargement impossible. Recharge la page.'};
   document.body.appendChild(script);if(window.pack)script.onload();
 }catch(err){txt.textContent='Échec du chargement • '+err.message;console.error(err)}

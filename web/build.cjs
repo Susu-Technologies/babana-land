@@ -21,6 +21,8 @@ for(const f of files){
 const safe=s=>s.replace(/<\/script/gi,'<\\/script');
 const standalone=read('index.html')
  .replace('<script src="mvog-data.js"></script>',()=>'<script>'+safe(read('mvog-data.js'))+'</script>')
+ .replace('sprites/benskin.png',()=>pack.benskin)
+ .replace('<span class="classic"> · <a href="classic.html">Ancien parcours</a></span>','')
  .replace(/<link rel="manifest".*?<\/head>/,()=>'<style>'+read('town.css')+'</style></head>')
  .replace(/<script type="module".*?<\/script>/,()=>'<script>window.pack='+JSON.stringify(pack)+';window.townSource='+safe(JSON.stringify(read('town.js').replace('<a href="classic.html">Ancien parcours</a>','')))+';</script><script type="module">'+safe(read('dist/bundle.js'))+'</script>');
 fs.writeFileSync('Banana-Land.html',standalone);

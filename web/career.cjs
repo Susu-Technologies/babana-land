@@ -51,7 +51,7 @@ try{
  const load=async text=>{await p.evaluate(()=>{__bl.P.started=false});await p.evaluate(([k,t])=>localStorage.setItem(k,t),[key,text]);await p.reload();await p.waitForSelector('#go')};
  await load(JSON.stringify({P:{x:37,z:80,money:640,rides:7,rep:4.2,fuel:55,minutes:800,h:0,y:0,debt:0,arrears:0,receipts:0,expenses:0,errand:null,loss:''},trips:[]}));
  assert.deepEqual(await p.evaluate(()=>[__bl.P.money,__bl.P.rides,__bl.career.stats.rides,__bl.career.grade]),[640,7,7,0]);
- assert.equal(await p.innerText('#go'),'Reprendre');
+ assert.equal(await p.innerText('#go'),'Continuer');
  await p.click('#go');await p.waitForTimeout(300);
  // Texte tronqué : nouvelle partie, copie gardée.
  await load('{"schema":2,"care');

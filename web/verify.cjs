@@ -35,7 +35,7 @@ try{
  if(!offline){await p.evaluate(()=>navigator.serviceWorker.ready);await p.context().setOffline(true)}
  await p.reload();
  await p.waitForSelector('#go');
- assert.equal(await p.innerText('#go'),'Reprendre');
+ assert.equal(await p.innerText('#go'),'Continuer');
  assert.equal(await p.innerText('#sound'),'Son OFF');
  await p.click('#go');await p.click('#sound');await p.waitForFunction(()=>window.audio?.state==='running');
  assert.deepEqual(errors,[]);

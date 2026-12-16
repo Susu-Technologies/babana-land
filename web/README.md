@@ -4,11 +4,23 @@ Ouvrir Banana-Land.html dans Edge ou Chrome pour jouer hors ligne, sans installa
 
 ## Jouer
 
-Flèches, ZQSD ou WASD pour conduire. Espace pour klaxonner. Sur téléphone, maintenir GAZ et tourner au joystick. Arrêter la moto près des clients signalés par un point d’exclamation. La flèche suit le prochain tronçon de rue. Le trait turquoise montre le trajet sélectionné. Les pointillés violets indiquent une alternative quand sa longueur diffère. Agrandir la carte pour comparer « Raccourci » et « Grands axes ». Le premier minimise les mètres, le second favorise les routes larges et goudronnées. Les sens uniques suivent les attributs disponibles dans l’extrait. Les temps et les itinéraires sont propres au jeu.
+Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.
 
-Le trajet est recalculé après quatre mètres de déplacement ou un changement de destination. Si le réseau est interrompu, le message « cap direct » indique que seule la direction est connue. Un point de dépose peut se situer dans la rue voisine. Les nouvelles courses vérifient la présence d’un trajet au moment du placement du client.
-Le bouton Son ou V suspend tout le son. M agrandit la carte, Échap met en pause. Vue aérienne permet de survoler la scène 3D.
-La sauvegarde dépend du navigateur et de l’adresse du jeu. Les versions locale et hébergée ont des sauvegardes distinctes. Le trafic et les passants sont replacés au chargement. La version hébergée propose aussi l’ancien parcours via classic.html.
+1. Repère un client « ! » (la flèche en haut de l’écran t’y mène).
+2. Arrête-toi près de lui et accepte son prix.
+3. Suis la flèche jusqu’à sa destination et arrête-toi : il paie à l’arrivée.
+
+Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, KLAXON). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, Échap pour la pause.
+
+La page d’accueil charge le quartier pendant qu’on lit : la barre remplit le bouton Jouer, qui devient Continuer quand une partie est sauvegardée (Nouvelle partie garde le grade). La première course est guidée, une consigne à la fois : avancer, tourner, rejoindre le client, s’arrêter, accepter le prix, suivre la flèche, s’arrêter à destination, être payé. « Passer le tutoriel » est toujours possible et le tutoriel ne revient pas (career.tutorial dans la sauvegarde). Pendant cette course, la police, l’essence détaillée, les itinéraires alternatifs, Parler, la vue aérienne et les statistiques sont masqués.
+
+Ensuite, chaque système est présenté par une bulle d’une ligne la première fois qu’il se présente : essence basse, panne sèche, grande carte, négociation, deuxième passager, passants à qui parler (career.seen). Les tests automatisés (navigator.webdriver) démarrent sans tutoriel ; localStorage « bl-tuto » = « 1 » le force, « 0 » le coupe. node tuto.cjs, node tuto.cjs phone et node tuto.cjs phone flat jouent la première course et enregistrent des captures (dossier $SHOTS).
+
+### Détails de guidage
+
+Le trait turquoise de la mini-carte montre le trajet sélectionné. Les pointillés violets indiquent une alternative quand sa longueur diffère. Agrandir la carte (M ou toucher la mini-carte) pour comparer « Raccourci » et « Grands axes ». Le trajet est recalculé après quatre mètres de déplacement ou un changement de destination ; « cap direct » signifie que seule la direction est connue. Un point de dépose peut se situer dans la rue voisine. Les sens uniques suivent les attributs de l’extrait ; temps et itinéraires sont propres au jeu.
+Le bouton Son ou V suspend tout le son. Vue aérienne permet de survoler la scène 3D. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
+Sans Edge, les tests navigateur tournent avec le Chromium de Playwright : npx playwright-core install chromium-headless-shell, puis BL_CHROMIUM=1 NODE_OPTIONS="--require ./tests/pw-local.cjs" node verify.cjs file.
 
 ## Carrière
 

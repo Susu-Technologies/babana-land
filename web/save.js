@@ -7,7 +7,11 @@ function readCareer(c){
  if(!object(c)||!Number.isInteger(c.grade)||!GRADES[c.grade])return null;
  const base=newCareer(),stats=newStats();
  for(const k in stats)if(Number.isFinite(c.stats?.[k]))stats[k]=c.stats[k];
- return {grade:c.grade,stats,regulars:object(c.regulars)?c.regulars:{},districts:Array.isArray(c.districts)?c.districts:base.districts};
+ const out={grade:c.grade,stats,regulars:object(c.regulars)?c.regulars:{},districts:Array.isArray(c.districts)?c.districts:base.districts};
+ // Drapeaux facultatifs : première course guidée terminée, bulles « première fois » déjà vues.
+ if(c.tutorial===true)out.tutorial=true;
+ if(object(c.seen))out.seen=Object.fromEntries(Object.entries(c.seen).filter(([,v])=>v===1));
+ return out;
 }
 const validRun=r=>object(r)&&object(r.player)&&Number.isFinite(r.player.x)&&Number.isFinite(r.player.z)&&Array.isArray(r.trips);
 

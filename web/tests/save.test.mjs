@@ -32,3 +32,12 @@ test('les statistiques manquantes sont complétées',()=>{
  const {save}=decode('{"schema":2,"saveId":"a","revision":1,"career":{"grade":1,"stats":{"rides":3}},"run":null}',ids);
  assert.equal(save.career.stats.rides,3);assert.equal(save.career.stats.clean,0);assert.deepEqual(save.career.regulars,{});
 });
+test('le drapeau tutoriel et les bulles vues survivent, les anciennes carrières restent valides',()=>{
+ const career={...newCareer(),tutorial:true,seen:{police:1,map:1}};
+ const a=encode(null,{career,run:null},1,()=>'t');
+ const {save}=decode(JSON.stringify(a),ids);
+ assert.equal(save.career.tutorial,true);assert.deepEqual(save.career.seen,{police:1,map:1});
+ const old=decode('{"schema":2,"career":{"grade":0,"stats":{"rides":0}},"run":null}',ids).save.career;
+ assert.equal('tutorial' in old,false);assert.equal('seen' in old,false);
+ assert.equal(decode('{"schema":2,"career":{"grade":0,"tutorial":"oui","seen":[1]},"run":null}',ids).save.career.tutorial,undefined);
+});
