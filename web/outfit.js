@@ -1,0 +1,90 @@
+// Tenue du benskineur (planche « benskin ») posée sur un modèle homme cloné :
+// casquette bleue à l'envers, gilet fluo à bandes grises sur maillot rouge à col vert et étoile jaune,
+// short cargo sombre (le pantalon est coupé au genou, la jambe du corps apparaît), claquettes noires.
+// Tout est calculé dans l'espace de liaison du maillage (attribut position), donc suit les os.
+
+const VEST = `#include <color_fragment>
+  {
+   vec3 q=garment;float edge=abs(q.x);
+   vec3 red=vec3(.66,.06,.035),green=vec3(.04,.36,.13),grey=vec3(.50,.53,.52),star=vec3(1.,.80,.12);
+   bool front=q.z>0.;
+   // ouverture en V du gilet sur le devant
+   float open=.012+(q.y-.90)*.2;
+   bool jersey=edge>.232||q.y>1.205||q.y<.70||(front&&edge<open&&q.y>.90);
+   if(jersey){
+     vec3 c=red;
+     if(edge>.352||q.y>1.235||q.y<.685)c=green; // bords de manche, col, bas du maillot
+     // étoile jaune à cinq branches au milieu de la poitrine
+     vec2 p=vec2(q.x,q.y-1.065)/.034;
+     float a=atan(p.x,p.y),r=length(p),k=6.2831853/5.;
+     float f=cos(k*.5)/cos(mod(a+k*.5,k)-k*.5);
+     if(front&&r<mix(.45,1.,pow(max(0.,f-.809)/.191,2.))*1.)c=star;
+     diffuseColor.rgb=c;
+   }else if(abs(q.y-.795)<.03||abs(q.y-.925)<.03||(q.y>.925&&abs(edge-.162)<.024))
+     diffuseColor.rgb=grey;
+  }`;
+// Le corps n'a pas de jambes sous le pantalon ni de pieds dans les chaussures :
+// le bas du pantalon et le dessus de la chaussure prennent la couleur de peau (mollet, pied nu).
+const SKIN = 'vec3(.45,.30,.22)';
+const SHORTS = `#include <color_fragment>
+  if(garment.y<KNEE)diffuseColor.rgb=SKIN;
+  else if(garment.y<KNEE+.03)diffuseColor.rgb*=.65; // ourlet
+  else if(abs(garment.x)>.17&&garment.y>.44&&garment.y<.58)diffuseColor.rgb*=1.45; // poches cargo`;
+const SLIDE = `#include <color_fragment>
+  if(!(garment.y<.118&&garment.z>-.02&&garment.z<.10))diffuseColor.rgb=SKIN; // seule la bride reste noire`;
+const KNEE = '.42';
+
+function garmentShader(sh, frag, key) {
+  sh.vertexShader = 'varying vec3 garment;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n garment = position;');
+  sh.fragmentShader = 'varying vec3 garment;\n#define KNEE ' + KNEE + '\n#define SKIN ' + SKIN + '\n' + sh.fragmentShader.replace('#include <color_fragment>', frag);
+}
+
+// Rend la liste des matériaux de gilet (leur couleur suit le grade en jeu).
+export function dress(T, model, {cap = true} = {}) {
+  const vests = [];
+  const patch = (m, kind) => {
+    const v = m.clone();
+    if (kind === 'vest') {v.map = null; v.color.setHex(0xe8f23a); vests.push(v); v.onBeforeCompile = sh => garmentShader(sh, VEST); v.customProgramCacheKey = () => 'bl-vest';}
+    if (kind === 'shorts') {v.color.setHex(0x272b33); v.onBeforeCompile = sh => garmentShader(sh, SHORTS); v.customProgramCacheKey = () => 'bl-shorts';}
+    if (kind === 'slide') {v.color.setHex(0x1d1f22); v.onBeforeCompile = sh => garmentShader(sh, SLIDE); v.customProgramCacheKey = () => 'bl-slide';}
+    if (kind === 'skin') {v.color.multiplyScalar(.7);} // peau plus foncée, comme sur la planche
+    if (kind === 'sole') {v.color.setHex(0x151515);}
+    return v;
+  };
+  const kindOf = m => /Superhero/i.test(m.name) ? 'skin' : /Tee/i.test(m.name) ? 'vest' : /Pants/i.test(m.name) ? 'shorts' : /Upper/i.test(m.name) ? 'slide' : /Sole/i.test(m.name) ? 'sole' : null;
+  const meshes = [];
+  model.traverse(o => {if (o.isMesh) meshes.push(o)});
+  for (const o of meshes) {
+    if (/^Chain/.test(o.name)) {o.visible = false; continue}
+    if (/_ink$/.test(o.name)) continue;
+    const one = m => {const k = kindOf(m); return k ? patch(m, k) : m};
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  }
+  if (cap) addCap(T, model);
+  return vests;
+}
+
+// Casquette bleue portée visière en arrière, accrochée à l'os de la tête dans la pose de liaison.
+function addCap(T, model) {
+  const head = model.getObjectByName('Head');
+  if (!head) return;
+  model.traverse(o => {if (o.isSkinnedMesh) o.skeleton.pose()});
+  model.updateMatrixWorld(true);
+  const blue = new T.MeshToonMaterial({color: 0x2f58b8}), dark = new T.MeshToonMaterial({color: 0x1f3d86});
+  const ink = new T.MeshBasicMaterial({color: 0x1b120c, side: T.BackSide});
+  const g = new T.Group();
+  const dome = new T.Mesh(new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * .55), blue);
+  dome.scale.set(.158, .15, .185);
+  const brim = new T.Mesh(new T.CylinderGeometry(.16, .16, .018, 20, 1, false, Math.PI * .5, Math.PI), dark);
+  brim.scale.set(1, 1, 1.25); brim.position.set(0, .012, -.12);
+  const button = new T.Mesh(new T.SphereGeometry(.018, 8, 6), dark); button.position.y = .15;
+  g.add(dome, brim, button);
+  for (const m of [dome, brim]) {const o = new T.Mesh(m.geometry, ink); o.scale.copy(m.scale).multiplyScalar(1.06); o.position.copy(m.position); o.position.y -= .004; g.add(o)}
+  g.traverse(o => {if (o.isMesh) {o.castShadow = true; o.frustumCulled = false}});
+  g.name = 'cap';
+  // Position dans l'espace du modèle (pose de liaison), puis rattachement à l'os.
+  g.position.set(0, 1.535, -.012); g.rotation.x = -.12;
+  const root = model.children[0] || model;
+  model.add(g); g.updateMatrixWorld(true);
+  head.attach(g);
+}

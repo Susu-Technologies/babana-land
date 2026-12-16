@@ -720,21 +720,9 @@ const bike=new T.Group(),bodyG=new T.Group();bike.add(bodyG);sc.add(bike);const 
  wheels.push(moto.getObjectByName('motorcycle_wheel_front'),moto.getObjectByName('motorcycle_wheel_rear'));
  rider=person(1,'Driving_Loop',true);
  walker=person(1,'Idle_Loop');walker.userData.always=true;walker.visible=false;sc.add(walker);
- for(const model of [rider,walker])model.traverse(o=>{
-   if(!o.isMesh||o.name.endsWith('_ink'))return;
-   const tint=m=>{if(!/Tee/i.test(m.name))return m;
-     const v=m.clone();v.map=null;v.color.setHex(0xffe329);vests.push(v);
-     v.onBeforeCompile=shader=>{
-       shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garment = position;');
-       shader.fragmentShader='varying vec3 garment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-         float edge=abs(garment.x);
-         if(edge>.245 || garment.y>1.218) diffuseColor.rgb=vec3(.60,.055,.026);
-         else if(abs(garment.y-.795)<.032 || abs(garment.y-.925)<.032 || (garment.y>.925 && abs(edge-.162)<.026))
-           diffuseColor.rgb=vec3(.76,.82,.75);
-         else if(edge>.224 || garment.y<.69) diffuseColor.rgb=vec3(.12,.12,.08);`);
-     };return v};
-   o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);
- });rider.userData.always=true;bodyG.add(rider);seatAt(rider,1.12,-.32)}
+ // Même tenue que le benskineur de l'accueil (outfit.js) : casquette à l'envers, gilet à bandes, maillot à étoile, short, claquettes.
+ for(const model of [rider,walker])vests.push(...BL.dress(model.userData.model));
+rider.userData.always=true;bodyG.add(rider);seatAt(rider,1.12,-.32)}
 const SEATS=[[1.02,-.9],[1.05,-1.3],[1.07,-1.7]],seatCache={};
 function seatPerson(slot,i){const k=slot+'_'+i;if(!seatCache[k]){const p=person(i,'Sitting_Idle_Loop',true);p.userData.always=true;p.visible=false;bodyG.add(p);seatAt(p,...SEATS[slot]);seatCache[k]=p}return seatCache[k]}
 // ---------- bulles de dialogue (HTML posé sur la 3D)

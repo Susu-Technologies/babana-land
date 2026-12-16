@@ -53,7 +53,10 @@ button:focus-visible{outline:3px solid #1e7fd6;outline-offset:2px}
 #intro{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:3vw;padding:14px;overflow:auto;touch-action:pan-y;
  background:radial-gradient(circle at 78% 18%,#fff6c8 0 9vmin,#FFC93C 9.2vmin 16vmin,transparent 16.2vmin),repeating-conic-gradient(from 0deg at 78% 18%,#ffd866 0 8deg,#ffe48f 8deg 16deg)}
 #intro:before{content:"";position:absolute;left:0;right:0;bottom:0;height:22vh;background:#E2652B;border-top:5px solid var(--ink);clip-path:polygon(0 30%,18% 12%,40% 26%,63% 6%,82% 22%,100% 10%,100% 100%,0 100%)}
-#intro .mascot{position:relative;z-index:1;height:min(78vh,560px);filter:drop-shadow(6px 6px 0 #14301f55)}
+/* benskineur 3D (mascot.js) : canvas transparent ajouté dès que le modèle m1 est chargé */
+#intro .mascot3d{position:relative;z-index:1;flex:none;height:min(80vh,580px);width:min(40vh,290px);opacity:0;transition:opacity .5s;pointer-events:none}
+#intro .mascot3d.on{opacity:1}
+#intro.m3d:not(:has(.mascot3d)){padding-left:calc(14px + 3vw + min(40vh,290px))}
 .w-card{position:relative;z-index:1;width:min(94vw,500px);background:var(--cream);border:4px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:18px 20px 14px;text-align:center}
 .w-card h1{margin:0;font:900 clamp(40px,8vw,62px)/.95 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;color:var(--sun);-webkit-text-stroke:2px var(--ink);text-shadow:0 5px 0 var(--ink);transform:rotate(-2deg)}
 .w-place{margin:8px 0 6px;font-weight:800;color:var(--orange);letter-spacing:.08em;text-transform:uppercase;font-size:14px}
@@ -78,14 +81,14 @@ kbd{display:inline-block;min-width:28px;padding:1px 7px;border:2.5px solid var(-
 #newGame{margin:4px auto 0;background:none;border:0;font:700 14px "Baloo 2",system-ui,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer}
 #newGame[hidden]{display:none}
 .w-card footer{margin-top:8px;font-size:11px;opacity:.7}.w-card footer a{color:inherit}
-@media(max-width:760px){#intro .mascot{display:none}}
+@media(max-width:760px){#intro{flex-direction:column;justify-content:flex-start;gap:0}#intro .mascot3d{height:clamp(110px,21vh,190px);width:clamp(70px,13vh,120px);margin:0 0 -14px;align-self:flex-end;margin-right:max(4vw,calc(50% - 230px))}#intro.m3d:not(:has(.mascot3d)){padding-left:14px;padding-top:calc(14px + clamp(110px,21vh,190px) - 14px)}}
 @media(max-width:420px){.w-card{padding:14px 12px 10px}.w-pitch{font-size:16px}.w-steps li{font-size:12.5px}.w-steps svg{width:44px;height:44px}}
-@media(max-height:560px){#intro{align-items:flex-start}.w-card{padding:10px 14px}.w-card h1{font-size:38px}.w-pitch{font-size:15px;margin-bottom:8px}.w-steps svg{width:36px;height:36px}.w-go{min-height:50px;font-size:22px}#intro .mascot{height:88vh}}
+@media(max-height:560px){#intro{align-items:flex-start}.w-card{padding:10px 14px}.w-card h1{font-size:38px}.w-pitch{font-size:15px;margin-bottom:8px}.w-steps svg{width:36px;height:36px}.w-go{min-height:50px;font-size:22px}#intro .mascot3d{height:88vh;width:44vh}}
 @media(prefers-reduced-motion:reduce){.w-go{animation:none!important}}
 </style>
 <script src="mvog-data.js"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="town.css"></head><body>
-<div id="intro"><img class="mascot" src="sprites/benskin.png" alt="">
+<div id="intro">
 <main class="w-card"><h1>Banana Land</h1><p class="w-place">Mvog-Mbi · Yaoundé</p>
 <p class="w-pitch">Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.</p>
 <ol class="w-steps"><li><b>1</b><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4a20 20 0 0 1 20 20c0 13-12 18-16 26-1 2-7 2-8 0-4-8-16-13-16-26A20 20 0 0 1 30 4z" fill="#FFC93C" stroke="#14301F" stroke-width="4"/><path d="M30 13v15" stroke="#14301F" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="37" r="3.6" fill="#14301F"/></svg>Repère un client « ! »</li><li><b>2</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="14" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><circle cx="44" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><path d="M14 44l10-16h14l6 16M24 28l-4-8h8" fill="none" stroke="#E2652B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="14" r="4.5" fill="#14301F"/><path d="M52 19v13" stroke="#14301F" stroke-width="5" stroke-linecap="round"/><path d="M3 56h54" stroke="#14301F" stroke-width="4" stroke-linecap="round"/></svg>Arrête-toi près de lui</li><li><b>3</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#E2652B" stroke="#14301F" stroke-width="4"/><path d="M30 13l13 15h-8v16H25V28h-8z" fill="#fff" stroke="#14301F" stroke-width="3.5" stroke-linejoin="round"/></svg>Suis la flèche jusqu’à sa destination</li></ol>
