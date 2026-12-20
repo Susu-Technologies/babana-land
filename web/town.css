@@ -251,7 +251,7 @@ body.bigmap:not(#_) #map.large{width:min(84vw,69vh);height:min(84vw,69vh);bottom
 
 /* ---------- écran allégé : en roulant, seulement l'utile ; le reste s'affiche en pause.
    Pas de :is() ni de :has() : les navigateurs de 2020 ignoreraient la règle entière. */
-body:not(.paused):not(.intro) #sound,body:not(.paused):not(.intro) #camera,body:not(.paused):not(.intro) #restartNow,
+body:not(.paused):not(.intro) #sound,body:not(.paused):not(.intro) #restartNow,
 body:not(.paused) #gradeName,body:not(.paused) #clock,body:not(.paused) #rep,body:not(.paused) .goal,
 #fuelPct,#roadBadge,#smell:not(.bad),
 .paused #fuelAction,.paused #compareClients,.paused #ask,.paused #saddle,.paused #reverse{display:none!important}
@@ -281,3 +281,9 @@ body:not(.tuto) #joy:after{display:none}
 #sound{top:112px}#camera{top:152px}
 #compareClients{top:202px}
 }
+/* Changer de vue en un appui ; vue du ciel, le retour à la moto est écrit en toutes lettres. */
+#camera{box-sizing:border-box;right:68px;top:172px;min-width:46px;height:46px;padding:0 10px;border-radius:23px;font-size:17px;line-height:1;white-space:nowrap}
+.aerial #camera{background:var(--sun);font-size:15px;padding:0 14px}
+.tuto.aerial #camera{display:block!important}
+@media(max-height:480px){#camera{right:168px;top:10px}.aerial #camera{right:112px;top:66px}}
+@media(max-width:640px) and (orientation:portrait){#camera{right:10px;top:206px}#sound,.tuto #sound{top:264px}}

@@ -27,8 +27,11 @@ try{
  await p.keyboard.up('z');
  await p.screenshot({path:process.argv.includes('2d')?'flat.jpg':offline?'phone.jpg':'town.jpg'});
  if(!offline){
-  const turn=async()=>{await p.click('#pause');await p.click('#camera');assert.equal(await p.evaluate(()=>document.body.classList.contains('paused')),false)};
-  await turn();await p.waitForTimeout(400);await p.screenshot({path:'aerial.jpg'});await turn();
+  const sky=()=>p.evaluate(()=>document.body.classList.contains('aerial'));
+  await p.click('#camera');assert(await sky());assert.match(await p.innerText('#camera'),/Vue moto/);
+  await p.waitForTimeout(400);await p.screenshot({path:'aerial.jpg'});
+  await p.click('#camera');assert.equal(await sky(),false,'un appui ramène à la moto');
+  await p.click('#pause');await p.click('#camera');assert(await sky());assert.equal(await p.evaluate(()=>document.body.classList.contains('paused')),false);await p.click('#camera');
  }
  await p.click('#map');await p.waitForSelector('#map.large');
  await p.keyboard.press('Escape');

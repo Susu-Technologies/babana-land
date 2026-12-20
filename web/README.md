@@ -27,7 +27,7 @@ La mini-carte suit la moto. La carte agrandie garde le nord en haut. Les boutons
 Le trait turquoise, la flèche et les chevrons mènent à l’arrêt, environ un mètre à l’intérieur du bord. Le nom reste au-dessus du lieu. La dépose est validée à moins de 7 m et sous 1,6 m/s. Le remplissage à la pompe conserve son rayon de 18 m autour de la station.
 
 Agrandis la carte avec M ou touche la mini-carte. Les pointillés violets montrent un autre trajet. Si un détour évite des sacs et consomme moins, le guidage propose le « Trajet économe ». Tu peux aussi choisir « Grands axes ». Le trajet est recalculé après quatre mètres ou un changement de destination. « Cap direct » signifie que seule la direction est connue. Les sens uniques suivent les données OpenStreetMap.
-En pause, le bouton Son (ou V à tout moment) suspend tout le son et Vue aérienne permet de survoler la scène 3D. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
+En pause, le bouton Son (ou V à tout moment) suspend tout le son. Le bouton 🎥 permet de survoler la scène 3D ; « 🏍 Vue moto » ramène derrière la moto. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
 Sans Edge, les tests navigateur tournent avec le Chromium de Playwright : npx playwright-core install chromium-headless-shell, puis BL_CHROMIUM=1 NODE_OPTIONS="--require ./tests/pw-local.cjs" node verify.cjs file.
 
 ## Carrière

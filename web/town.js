@@ -1009,10 +1009,10 @@ function careerScene(){
 }
 const sound=add('button',{id:'sound',class:'card'});
 let aerial=false;
-const view=add('button',{id:'camera',class:'card'},'Vue aérienne');
+const view=add('button',{id:'camera',class:'card','aria-label':'Vue aérienne',title:'Vue aérienne'},'🎥');
 view.hidden=!rd.isWebGLRenderer;
 view.onclick=()=>{
- aerial=!aerial;camInit=false;view.textContent=aerial?'Vue moto':'Vue aérienne';if(paused)pause(false);
+ aerial=!aerial;camInit=false;view.textContent=aerial?'🏍 Vue moto':'🎥';view.title=aerial?'Vue moto':'Vue aérienne';view.setAttribute('aria-label',view.title);doc.body.classList.toggle('aerial',aerial);if(paused)pause(false);
  sc.fog.near=aerial?350:150;sc.fog.far=aerial?1100:MOB?420:620;
 };
 const stop=add('button',{id:'pause',class:'card','aria-label':'Pause'},'❚❚');

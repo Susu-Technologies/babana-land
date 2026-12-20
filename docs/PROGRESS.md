@@ -4,7 +4,7 @@
 
 - **Recul.** ↓, S, FREIN ou le joystick vers le bas recule dès l’appui quand la moto est arrêtée, y compris pendant le tutoriel. Vérifié sur le site en ligne, sur PC et en format téléphone.
 - **Nom.** Le jeu s’affiche « Babana Land ».
-- **Écran allégé.** En roulant : argent, essence, carte, flèche, vitesse et boutons en icônes. Grade, heure, note, objectif, son, vue aérienne et « Recommencer » s’affichent en pause. Revêtement, pente et pourcentage d’essence ne s’affichent plus. Accueil et négociation raccourcis. En ligne.
+- **Écran allégé.** En roulant : argent, essence, carte, flèche, vitesse et boutons en icônes. Grade, heure, note, objectif, son et « Recommencer » s’affichent en pause. Le bouton 🎥 change de vue ; vu du ciel, « 🏍 Vue moto » ramène en un appui (caché en pause, le retour était introuvable). Revêtement, pente et pourcentage d’essence ne s’affichent plus. Accueil et négociation raccourcis. En ligne.
 - **Fréquentation.** `visites.js` envoie les étapes du joueur à Vercel Web Analytics. Activé le 20 décembre ; visite et étape `/jouer` acceptées par Vercel sur le site en ligne.
 - **En ligne.** https://banana-land-pi.vercel.app, déployé par la CLI Vercel depuis `dist`.
 - **Chargement bloqué.** Une connexion coupée au milieu d’un modèle 3D laissait le jeu figé (vu en ligne à 89 %), car le chargeur de Three.js ne signale pas cette erreur. `download` dans `retry.js` la détecte, ainsi qu’un réseau muet pendant 20 s, et relance le fichier. `chargement.cjs` reproduit la coupure.
