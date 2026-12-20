@@ -6,11 +6,11 @@ Ouvrir Babana-Land.html dans Edge ou Chrome pour jouer hors ligne, sans installa
 
 Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.
 
-1. Repère un client « ! » (la flèche en haut de l’écran t’y mène).
+1. Repère un client « ! » (la carte montre où il attend).
 2. Arrête-toi près de lui et accepte son prix.
-3. Suis la flèche jusqu’au panneau ARRÊT. Ralentis sous 6 km/h et immobilise-toi sur la zone peinte en bord de rue. Le client descend côté trottoir et te paie.
+3. Suis la carte jusqu’au panneau ARRÊT. Si tu te perds, demande à un passant (💬 ou E). Ralentis sous 6 km/h et immobilise-toi sur la zone peinte en bord de rue. Le client descend côté trottoir et te paie.
 
-Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, 📣 pour klaxonner). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, Échap pour la pause.
+Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, 📣 pour klaxonner). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, I ou 😤 pour insulter un passant qui traverse sans regarder ou qui court à côté de la moto, Échap pour la pause.
 
 Au premier départ, maintiens GAZ, ↑ ou Z. Aïcha attend environ 24 m devant la moto. Le freinage est assisté. Accepte la course, puis garde l’accélérateur enfoncé pour suivre les chevrons turquoise. La direction accompagne les courbes et te laisse la main dès que tu tournes. Le bouton « Passer » désactive les aides de cette première course. Une fois terminée ou passée, elle ne revient plus sur ce profil (`career.tutorial`).
 
@@ -24,7 +24,7 @@ La 125 classique a un réservoir bleu à filets vert, rouge et jaune, un phare r
 
 La mini-carte suit la moto. La carte agrandie garde le nord en haut. Les boutons − et + règlent le zoom et « Satellite » affiche l’image Sentinel-2 de décembre 2024 sous le tracé des rues.
 
-Le trait turquoise, la flèche et les chevrons mènent à l’arrêt, environ un mètre à l’intérieur du bord. Le nom reste au-dessus du lieu. La dépose est validée à moins de 7 m et sous 1,6 m/s. Le remplissage à la pompe conserve son rayon de 18 m autour de la station.
+Sur la carte, le trait turquoise mène à l’arrêt (la flèche et les chevrons au sol ne servent qu’à la première course guidée), environ un mètre à l’intérieur du bord. Le nom reste au-dessus du lieu. La dépose est validée à moins de 7 m et sous 1,6 m/s. Le remplissage à la pompe conserve son rayon de 18 m autour de la station.
 
 Agrandis la carte avec M ou touche la mini-carte. Les pointillés violets montrent un autre trajet. Si un détour évite des sacs et consomme moins, le guidage propose le « Trajet économe ». Tu peux aussi choisir « Grands axes ». Le trajet est recalculé après quatre mètres ou un changement de destination. « Cap direct » signifie que seule la direction est connue. Les sens uniques suivent les données OpenStreetMap.
 En pause, le bouton Son (ou V à tout moment) suspend tout le son. Le bouton 🎥 permet de survoler la scène 3D ; « 🏍 Vue moto » ramène derrière la moto. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.

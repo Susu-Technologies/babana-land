@@ -23,9 +23,9 @@ export function debit(requested,trips){
 }
 export const fare=(route,riders=0)=>clamp(r50(100+route.length*.13+route.dirt*route.length*.05+route.climb*2.5-(riders?50:0)),100,600);
 
-// approach : jusqu'au client ; trip : avec lui. « riders » compte ceux qui sont déjà en selle.
-export function budget({approach,trip,price,riders=0,fuel=100}){
- const need=(approach?fuelNeed(approach,riders):0)+fuelNeed(trip,riders+1),cost=fuelCost(need);
+// approach : jusqu'au client ; trip : avec lui. « riders » compte ceux qui sont déjà en selle, « seats » les places qu'il prend.
+export function budget({approach,trip,price,riders=0,seats=1,fuel=100}){
+ const need=(approach?fuelNeed(approach,riders):0)+fuelNeed(trip,riders+seats),cost=fuelCost(need);
  const blocks=(approach?.blocks||0)+(trip.blocks||0);
  // Seule la consommation kilométrique ouvre droit à la marge du devis.
  return {need,blocks,rolling:need-blocks*BLOCK_LOSS,cost,net:price-cost,enough:need<=fuel,left:Math.max(0,fuel-need)};

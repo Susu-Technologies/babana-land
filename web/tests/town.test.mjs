@@ -191,11 +191,80 @@ test('annonce et perte de 4 % exactement une fois, même pendant la marge',()=>{
  assert.equal(P.fuel,92);
 });
 
+test('insulter un passant imprudent, une seule fois, sans perdre ni argent ni note',()=>{
+ let time=performance.now()+45000;
+ const tick=()=>frame(time+=50),before={...P},p=__bl.peds.find(p=>p.g.visible&&p.state==='walk');
+ for(const q of __bl.peds)q.fault=0;
+ assert.equal(__bl.scold(),null);
+ for(const kind of ['run','cross']){
+  const a=p.g.position;
+  Object.assign(P,{x:a.x+3,z:a.z,v:0});
+  if(!clearPath(P.x,P.z,a.x,a.z))P.x=a.x-3;
+  Object.assign(p,kind==='run'?{state:'run',t:4}:{state:'cross',careless:true,cs:2});p.cd=13;
+  tick();
+  const {money,rep}=P;
+  assert.equal(__bl.rudeWalker(),p);assert.equal(p.kind,kind);
+  assert.equal(__bl.scold(),p);assert.equal(__bl.scold(),null);
+  assert.deepEqual([P.money,P.rep],[money,rep]);
+  if(kind==='cross')assert.equal(p.cs,3);else assert.equal(p.state,'look');
+ }
+ Object.assign(P,before);
+});
+
+test('les passants courent à côté ou traversent sans regarder, d’eux-mêmes',()=>{
+ let time=performance.now()+52000;
+ const tick=()=>frame(time+=50),before={...P},seen={run:0,cross:0};
+ for(let i=0;i<4000&&(seen.run<4||seen.cross<4);i++){
+  const p=__bl.peds.find(p=>p.g.visible&&p.state==='walk');
+  if(!p){tick();continue}
+  for(const q of __bl.peds)q.cd=5;
+  p.cd=0;
+  const a=p.g.position,h=p.g.rotation.y,back=i%2?2:12;
+  Object.assign(P,{x:a.x-Math.sin(h)*back+Math.cos(h)*3,z:a.z-Math.cos(h)*back-Math.sin(h)*3,h,v:3,fuel:90,block:null});
+  tick();
+  if(p.state==='run'||p.careless){seen[p.kind]++;p.state='walk';p.careless=false}
+ }
+ assert(seen.run>=4&&seen.cross>=4,JSON.stringify(seen));
+ for(const p of __bl.peds)p.fault=0;
+ Object.assign(P,before);
+});
+
+test('deux places, 500 : un seul prix, deux personnes en selle et sur le trottoir',()=>{
+ let time=performance.now()+60000;
+ const tick=()=>frame(time+=50),kept=[...__bl.riders],before={...P};
+ __bl.riders.length=0;
+ P.rides=Math.max(1,P.rides);
+ const c=clients.find(c=>c.state!=='riding'&&!kept.some(r=>r.c===c));
+ for(const o of clients)if(o!==c&&o.state!=='riding')o.seats=1;
+ for(let i=0;i<80&&!(__bl.placeClient(c)&&c.seats===2);i++);
+ assert.equal(c.seats,2);assert.match(c.name,/ et /);
+ tick();
+ const mate=c.pool[c.mate];
+ assert(mate.visible&&mate!==c.g&&dist(mate.position,c.g.position)>.5);
+ Object.assign(P,{x:c.g.position.x+1.5,z:c.g.position.z,v:0,fuel:80});
+ __bl.openTalk(c);assert.equal(c.offer,500);
+ __bl.accept(c,c.offer);
+ assert.equal(__bl.riders.length,1);assert.equal(__bl.riders[0].seats,2);
+ for(let i=0;i<60;i++)tick();
+ const r=__bl.riders[0];
+ assert(r.seat.visible&&r.mateSeat.visible&&r.seat!==r.mateSeat&&!mate.visible&&!c.g.visible);
+ const other=clients.find(o=>o!==c&&o.state!=='riding');other.seats=2;
+ __bl.accept(other,500);assert.equal(__bl.riders.length,1,'pas de quatrième personne');other.seats=1;
+ const money=P.money;r.comfort=60;r.careTrip=false;r.ty={...r.ty,hurry:0};P.debt=P.ownerDebt=0;
+ Object.assign(P,r.dest.stop,{v:0});tick();
+ assert.equal(__bl.riders.length,0);assert.equal(P.money-money,500);
+ for(let i=0;i<50;i++)tick();
+ assert(c.g.visible&&c.pool[c.mate].visible);
+ for(let i=0;i<140;i++)tick();
+ if(c.state==='gone')assert(!mate.visible);
+ c.seats=1;__bl.riders.push(...kept);Object.assign(P,before);
+});
+
 test('trois passagers sur la selle, puis passage moteur coupé et en poussant',()=>{
  let time=performance.now()+90000;
  const tick=()=>frame(time+=50);
  for(const c of clients.filter(c=>c.state==='wait').slice(0,2)){
-  c.dist=400;
+  c.dist=400;c.seats=1;
   __bl.accept(c,300);
  }
  tick();

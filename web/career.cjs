@@ -15,7 +15,7 @@ try{
  await p.goto(url);await p.click('#go');
  const start=await p.evaluate(()=>({x:__bl.P.x,z:__bl.P.z}));
  // En roulant l'écran reste léger ; l'objectif et le grade se lisent en pause.
- for(const id of ['#gradeName','#clock','#rep','#sound','#restartNow'])assert.equal(await p.isVisible(id),false,id+' caché en roulant');
+ for(const id of ['#gradeName','#rep','#sound','#restartNow'])assert.equal(await p.isVisible(id),false,id+' caché en roulant');
  await p.click('#pause');
  await p.waitForFunction(()=>/première course/.test(document.querySelector('#mission').innerText));
  assert(await p.isVisible('#gradeName'));assert.equal(await p.innerText('#gradeName'),'Débutant');
