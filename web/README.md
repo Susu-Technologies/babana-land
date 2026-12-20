@@ -10,7 +10,7 @@ Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.
 2. Arrête-toi près de lui et accepte son prix.
 3. Suis la flèche jusqu’au panneau ARRÊT. Ralentis sous 6 km/h et immobilise-toi sur la zone peinte en bord de rue. Le client descend côté trottoir et te paie.
 
-Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, KLAXON). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, Échap pour la pause.
+Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, 📣 pour klaxonner). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, Échap pour la pause.
 
 Au premier départ, maintiens GAZ, ↑ ou Z. Aïcha attend environ 24 m devant la moto. Le freinage est assisté. Accepte la course, puis garde l’accélérateur enfoncé pour suivre les chevrons turquoise. La direction accompagne les courbes et te laisse la main dès que tu tournes. Le bouton « Passer » désactive les aides de cette première course. Une fois terminée ou passée, elle ne revient plus sur ce profil (`career.tutorial`).
 
@@ -27,7 +27,7 @@ La mini-carte suit la moto. La carte agrandie garde le nord en haut. Les boutons
 Le trait turquoise, la flèche et les chevrons mènent à l’arrêt, environ un mètre à l’intérieur du bord. Le nom reste au-dessus du lieu. La dépose est validée à moins de 7 m et sous 1,6 m/s. Le remplissage à la pompe conserve son rayon de 18 m autour de la station.
 
 Agrandis la carte avec M ou touche la mini-carte. Les pointillés violets montrent un autre trajet. Si un détour évite des sacs et consomme moins, le guidage propose le « Trajet économe ». Tu peux aussi choisir « Grands axes ». Le trajet est recalculé après quatre mètres ou un changement de destination. « Cap direct » signifie que seule la direction est connue. Les sens uniques suivent les données OpenStreetMap.
-Le bouton Son ou V suspend tout le son. Vue aérienne permet de survoler la scène 3D. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
+En pause, le bouton Son (ou V à tout moment) suspend tout le son et Vue aérienne permet de survoler la scène 3D. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
 Sans Edge, les tests navigateur tournent avec le Chromium de Playwright : npx playwright-core install chromium-headless-shell, puis BL_CHROMIUM=1 NODE_OPTIONS="--require ./tests/pw-local.cjs" node verify.cjs file.
 
 ## Carrière
@@ -42,7 +42,7 @@ npm run unit teste les règles sans navigateur. node career.cjs, node career.cjs
 
 ## Aide des passants
 
-Arrêter la moto à moins de 10 m d’un passant, sans mur entre lui et la moto. Utiliser Parler ou E. Le passant peut indiquer le chemin vers le client ou la destination en cours, le marché et la station accessible la plus proche par la route. Voir le chemin affiche le trajet. Fin du détour restaure le guidage de la course. Échap clôt la conversation.
+Arrêter la moto à moins de 10 m d’un passant, sans mur entre lui et la moto. Utiliser 💬 ou E. Le passant peut indiquer le chemin vers le client ou la destination en cours, le marché et la station accessible la plus proche par la route. Voir le chemin affiche le trajet. Fin du détour restaure le guidage de la course. Échap clôt la conversation.
 
 ## Données et modèles
 
@@ -107,7 +107,7 @@ Les visuels des stations et des lignes électriques ont été développés avec 
 
 ### Choisir une course
 
-Appuie sur C ou touche Comparer. Le jeu propose jusqu’à trois clients et indique le prix probable, l’essence et le gain après carburant. Le devis inclut le trajet jusqu’au client choisi. Lors de la négociation, le chiffre affiché concerne ce qu’il reste à rouler. Le tarif du carburant est arrondi aux 5 F supérieurs. Le jeu couvre jusqu’à 3 % du réservoir au-delà du devis kilométrique. Une même consommation est déduite une seule fois du réservoir et compte pour chaque client présent.
+Appuie sur C ou touche 👥. Le jeu propose jusqu’à trois clients et indique le prix probable, l’essence et le gain après carburant. Le devis inclut le trajet jusqu’au client choisi. Lors de la négociation, le chiffre affiché concerne ce qu’il reste à rouler. Le tarif du carburant est arrondi aux 5 F supérieurs. Le jeu couvre jusqu’à 3 % du réservoir au-delà du devis kilométrique. Une même consommation est déduite une seule fois du réservoir et compte pour chaque client présent.
 
 ### Barrages d’ordures
 

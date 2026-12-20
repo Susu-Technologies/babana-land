@@ -12,7 +12,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
   const shot=name=>p.screenshot({path:path.join(process.env.SHOTS||'.',name+'.png')});
   await p.click('#go');await p.waitForFunction(()=>window.__bl?.guidance);
   await p.waitForSelector('#fuelAction');
-  assert.match(await p.innerText('#fuelAction'),/Pompe/);
+  assert.match(await p.getAttribute('#fuelAction','aria-label'),/Pompe/);
   await p.click('#map');await p.click('#toPump');
   await p.waitForFunction(()=>__bl.detour?.site&&__bl.guidance?.plan);
   await shot('gps-pompe');

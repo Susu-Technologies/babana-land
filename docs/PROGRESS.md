@@ -4,9 +4,11 @@
 
 - **Recul.** ↓, S, FREIN ou le joystick vers le bas recule dès l’appui quand la moto est arrêtée, y compris pendant le tutoriel. Vérifié sur le site en ligne, sur PC et en format téléphone.
 - **Nom.** Le jeu s’affiche « Babana Land ».
-- **Fréquentation.** `visites.js` envoie les étapes du joueur à Vercel Web Analytics. Reste à activer Analytics dans Vercel, puis à redéployer : avant cela, rien n’est mesuré.
-- **En ligne.** https://banana-land-pi.vercel.app, déployé par la CLI Vercel depuis `dist`. Rien n’est commité.
-- **Tests.** 60 tests unitaires. Les 37 scénarios navigateur passent avec la correction du recul ; après le changement de nom et l’ajout du suivi, 12 ont été rejoués et passent. Non testés : vrai iPhone, vrai Android.
+- **Écran allégé.** En roulant : argent, essence, carte, flèche, vitesse et boutons en icônes. Grade, heure, note, objectif, son, vue aérienne et « Recommencer » s’affichent en pause. Revêtement, pente et pourcentage d’essence ne s’affichent plus. Accueil et négociation raccourcis. En ligne.
+- **Fréquentation.** `visites.js` envoie les étapes du joueur à Vercel Web Analytics. Activé le 20 décembre ; visite et étape `/jouer` acceptées par Vercel sur le site en ligne.
+- **En ligne.** https://banana-land-pi.vercel.app, déployé par la CLI Vercel depuis `dist`.
+- **Chargement bloqué.** Une connexion coupée au milieu d’un modèle 3D laissait le jeu figé (vu en ligne à 89 %), car le chargeur de Three.js ne signale pas cette erreur. `download` dans `retry.js` la détecte, ainsi qu’un réseau muet pendant 20 s, et relance le fichier. `chargement.cjs` reproduit la coupure.
+- **Tests.** 61 tests unitaires et les 37 scénarios navigateur passent avec l’écran allégé et le correctif de chargement. Non testés : vrai iPhone, vrai Android.
 
 ## 2026-12-19 • Arrêts, 125 classique et barrages d’ordures
 

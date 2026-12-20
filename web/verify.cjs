@@ -13,8 +13,8 @@ try{
  await p.goto(offline?require('node:url').pathToFileURL(require('node:path').resolve('Babana-Land.html')).href:'http://127.0.0.1:8137/');
  await p.click('#go');
  await p.waitForFunction(()=>window.audio?.state==='running');
- await p.click('#sound');
- await p.waitForFunction(()=>window.audio.state==='suspended');
+ await p.click('#pause');await p.click('#sound');await p.click('#pause');
+ await p.waitForFunction(()=>!document.body.classList.contains('paused')&&window.audio.state==='suspended');
  if(offline){
   const session=await p.context().newCDPSession(p);
   const box=await p.locator('#gaz').boundingBox();
@@ -27,7 +27,8 @@ try{
  await p.keyboard.up('z');
  await p.screenshot({path:process.argv.includes('2d')?'flat.jpg':offline?'phone.jpg':'town.jpg'});
  if(!offline){
-  await p.click('#camera');await p.waitForTimeout(400);await p.screenshot({path:'aerial.jpg'});await p.click('#camera');
+  const turn=async()=>{await p.click('#pause');await p.click('#camera');assert.equal(await p.evaluate(()=>document.body.classList.contains('paused')),false)};
+  await turn();await p.waitForTimeout(400);await p.screenshot({path:'aerial.jpg'});await turn();
  }
  await p.click('#map');await p.waitForSelector('#map.large');
  await p.keyboard.press('Escape');
@@ -37,7 +38,7 @@ try{
  await p.waitForSelector('#go');
  assert.equal(await p.innerText('#go'),'Continuer');
  assert.equal(await p.innerText('#sound'),'Son OFF');
- await p.click('#go');await p.click('#sound');await p.waitForFunction(()=>window.audio?.state==='running');
+ await p.click('#go');await p.click('#pause');await p.click('#sound');await p.click('#pause');await p.waitForFunction(()=>window.audio?.state==='running');
  assert.deepEqual(errors,[]);
  console.log('OK',process.argv.slice(2),await p.innerText('#rep'));
 }finally{await b.close()}

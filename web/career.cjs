@@ -14,9 +14,13 @@ try{
  },price);
  await p.goto(url);await p.click('#go');
  const start=await p.evaluate(()=>({x:__bl.P.x,z:__bl.P.z}));
+ // En roulant l'écran reste léger ; l'objectif et le grade se lisent en pause.
+ for(const id of ['#gradeName','#clock','#rep','#sound','#camera','#restartNow'])assert.equal(await p.isVisible(id),false,id+' caché en roulant');
+ await p.click('#pause');
  await p.waitForFunction(()=>/première course/.test(document.querySelector('#mission').innerText));
- assert.equal(await p.innerText('#gradeName'),'Débutant');
+ assert(await p.isVisible('#gradeName'));assert.equal(await p.innerText('#gradeName'),'Débutant');
  await p.screenshot({path:'carriere-objectif'+(phone?'-tel':'')+'.jpg'});
+ await p.click('#pause');assert.equal(await p.isVisible('#gradeName'),false);
  await p.evaluate(()=>__bl.careerEvent({type:'refuel'}));
  await ride(1000);
  await p.waitForSelector('#promo');
@@ -30,7 +34,7 @@ try{
  // Reprise puis nouvelle partie : le grade reste, l'argent repart à 1 000.
  await p.reload();await p.click('#go');
  assert.equal(await p.innerText('#gradeName'),'Benskineur');assert.equal(await p.evaluate(()=>__bl.P.rides),1);
- if(phone){assert.equal(await p.isVisible('#restartNow'),false);await p.click('#pause')}
+ assert.equal(await p.isVisible('#restartNow'),false);await p.click('#pause');
  p.once('dialog',d=>d.accept());await p.click('#restartNow');
  await p.waitForFunction(()=>window.__bl&&!__bl.P.started&&__bl.P.rides===0);
  assert.deepEqual(await p.evaluate(()=>[__bl.career.grade,__bl.P.money]),[1,1000]);

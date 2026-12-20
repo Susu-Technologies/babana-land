@@ -30,7 +30,7 @@ add('div',{id:'speed',class:'card'},'<span id="kmh">0</span> <small>km/h</small>
 add('div',{id:'joy','aria-label':'Direction'},'<i></i>');
 add('div',{id:'gaz',class:'rb',role:'button','aria-label':'Gaz'},'GAZ');
 add('div',{id:'frein',class:'rb',role:'button','aria-label':'Frein'},'FREIN');
-add('div',{id:'pim',class:'rb',role:'button','aria-label':'Klaxon'},'KLAXON');
+add('div',{id:'pim',class:'rb',role:'button','aria-label':'Klaxon'},'📣');
 add('div',{id:'dlg',class:'card',role:'dialog','aria-live':'polite'});
 add('div',{id:'toast',class:'card',role:'status'});
 const BUB=add('div',{id:'bubbles'});
@@ -1012,10 +1012,10 @@ let aerial=false;
 const view=add('button',{id:'camera',class:'card'},'Vue aérienne');
 view.hidden=!rd.isWebGLRenderer;
 view.onclick=()=>{
- aerial=!aerial;camInit=false;view.textContent=aerial?'Vue moto':'Vue aérienne';
+ aerial=!aerial;camInit=false;view.textContent=aerial?'Vue moto':'Vue aérienne';if(paused)pause(false);
  sc.fog.near=aerial?350:150;sc.fog.far=aerial?1100:MOB?420:620;
 };
-const stop=add('button',{id:'pause',class:'card'},'Pause');
+const stop=add('button',{id:'pause',class:'card','aria-label':'Pause'},'❚❚');
 try{muted=localStorage.getItem('bl-muted')==='1'}catch{}
 function syncAudio(){
  sound.textContent=muted?'Son OFF':'Son ON';
@@ -1064,7 +1064,7 @@ function pause(value){
  dlg.inert=value;
  paused=value;last=performance.now();saveTown();syncAudio();
  Object.keys(K).forEach(k=>K[k]=0);joyX=joyY=0;
- stop.textContent=value?'Reprendre':'Pause';
+ stop.textContent=value?'▶':'❚❚';stop.setAttribute('aria-label',value?'Reprendre':'Pause');
  doc.body.classList.toggle('paused',value);
 }
 function mapView(){
@@ -1551,7 +1551,7 @@ function openTalk(c){resetOrbit();c.state='talk';c.talkAge=0;c.reaction='welcome
  if(!tuto&&P.rides>=1)tip('haggle','Tu peux demander plus : +50, +100… Mais trop cher, le client part.',8);
  talkRound(c,`« ${c.rose?esc(roseLine(career.regulars.rose))+(c.parcel?' J’ai un colis pour ma sœur à Mokolo, il part par le car.':''):greet+' !'} ${esc(c.dest.name)}… ${c.offer} francs ? »`+(n?` <small>(${n===1?'il y a déjà quelqu\'un derrière':'ça fera trois derrière'})</small>`:''),same)}
 const blockLabel=n=>'🗑 '+n+' barrage'+(n>1?'s':'')+' · −'+n*BLOCK_LOSS+' % d\'essence';
-function infoChips(c,same){const ri=c.route,ch=[`📍 ${Math.round(c.dist)} m`];if(ri.climb>8)ch.push(`⛰ montée ${Math.round(ri.climb)} m`);if(ri.dirt>.4)ch.push('🟫 piste en terre');if(same)ch.push('↗ même direction que '+same.c.name);if(!tuto&&c.fuel?.blocks)ch.push(blockLabel(c.fuel.blocks));if(!tuto&&c.risks?.length)ch.push(riskNames(c.risks));ch.push(c.ty.lbl);const fuel=tuto||!c.fuel?'':`<span class="${c.fuel.enough?'gas':'short'}">⛽ ${Math.ceil(c.fuel.need)} % · ${c.fuel.cost} F${c.fuel.enough?'':' · pas assez d’essence'}</span>`;return fuel+ch.map(s=>`<span>${esc(s)}</span>`).join('')}
+function infoChips(c,same){const ri=c.route,ch=[`📍 ${Math.round(c.dist)} m`];if(same)ch.push('↗ même direction que '+same.c.name);if(!tuto&&c.fuel?.blocks)ch.push(blockLabel(c.fuel.blocks));if(!tuto&&c.risks?.length)ch.push(riskNames(c.risks));const fuel=tuto||!c.fuel?'':`<span class="${c.fuel.enough?'gas':'short'}">⛽ ${Math.ceil(c.fuel.need)} % · ${c.fuel.cost} F${c.fuel.enough?'':' · pas assez d’essence'}</span>`;return fuel+ch.map(s=>`<span>${esc(s)}</span>`).join('')}
 function talkRound(c,line,same){
  c.lineTime=clamp(line.length*.048,2.1,4.8);c.g.userData.play('Idle_Talking_Loop');
  const o=c.offer;
@@ -2737,7 +2737,7 @@ function updFares(dt){
  if(chosenClient&&chosenClient.state!=='wait'&&chosenClient.state!=='come')chosenClient=null;
  const list=tuto||P.fuel<=0||riders.length>=2?[]:waiting();
  compareButton.hidden=list.length<2||!!dlgOpen||!!adviser||!!transfer;
- const label='👥 Comparer '+Math.min(list.length,3)+' clients';if(compareButton.textContent!==label)compareButton.textContent=label;
+ const count=Math.min(list.length,3),label='👥 '+count;if(compareButton.textContent!==label){compareButton.textContent=label;compareButton.setAttribute('aria-label',compareButton.title='Comparer '+count+' clients')}
  for(const c of clients){
   const e=list.includes(c)&&dd2(c.g.position)<60?estimate(c):null;
   if(e)say(c.g,'≈ '+e.price+' F · ⛽ '+Math.ceil(e.need)+' %','fare',1.2,3.35);
@@ -2916,7 +2916,7 @@ function drawMap(){const S=expanded?800:300,sc2=expanded?mapZoom*Math.min(2.3,35
  mc.fillStyle='#fff3d6';mc.strokeStyle='#2a1a10';mc.lineWidth=3;mc.beginPath();mc.moveTo(S/2,S/2-13);mc.lineTo(S/2+9,S/2+10);mc.lineTo(S/2,S/2+5);mc.lineTo(S/2-9,S/2+10);mc.closePath();mc.fill();mc.stroke();mc.restore()}
 // ---------- mission + flèche GPS
 // Demander son chemin à un passant à portée de voix.
-const ask=add('button',{id:'ask',class:'card',title:'Demander son chemin (E)'},'Parler');
+const ask=add('button',{id:'ask',class:'card',title:'Demander son chemin (E)','aria-label':'Demander son chemin'},'💬');
 const cancelStop=add('button',{id:'cancelStop',class:'card'},'Fin du détour');
 let adviser=null,detour=null,focusTarget=null;
 cancelStop.hidden=true;
@@ -3102,9 +3102,10 @@ function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>dd2(destinati
  ask.hidden=!!dlgOpen;
  fuelAction.hidden=!!dlgOpen||!!transfer&&transfer.boarding;
  const station=detour?.k==='fuel'?detour:stationTarget(),atStation=pumpHere();
- const fuelLabel=atStation?'⛽ Faire le plein':station?'⛽ Pompe · '+Math.round(dd(station))+' m':'⛽ Essence';
+ const away=station?' · '+Math.round(dd(station))+' m':'',fuelLabel=atStation?'⛽ Faire le plein':P.fuel<35&&away?'⛽'+away:'⛽';
  if(fuelAction.textContent!==fuelLabel)fuelAction.textContent=fuelLabel;
  doc.body.classList.toggle('toPump',detour?.k==='fuel');
+ fuelAction.setAttribute('aria-label',atStation?'Faire le plein':'Pompe'+away);
  fuelAction.title='Essence et dépannage (F)'+(P.debt?' · Dette '+fmt(P.debt):'');
  $('mission').hidden=!!adviser;
  if(dlgOpen)txt='Discussion en cours…';
@@ -3114,7 +3115,7 @@ function mission(){const[fx,fz]=fwd();let tgt=null,txt;const dd=o=>dd2(destinati
  }
  else if(detour){tgt=detour;txt=esc(detour.name)+' · '+Math.round(dd(detour))+' m'}
  else if(chosenClient?.state==='wait'&&chosenClient.g.visible){const c=chosenClient,g=c.g.position;tgt={x:g.x,z:g.z,stopRadius:5.5,name:'Client choisi • '+c.name};txt='Client choisi : '+esc(c.name)+' · '+Math.round(dd(g))+' m'}
- else if(riders.length){const r=active;tgt=r.dest;txt=`${r.dest.icon} ${esc(r.name)} → ${esc(r.dest.name)} · ${Math.round(dd(tgt))} m`+(riders.length>1?` <small>(+${riders.length-1})</small>`:'')}
+ else if(riders.length){const r=active;tgt=r.dest;txt=`${r.dest.icon} ${esc(r.dest.name)} · ${Math.round(dd(tgt))} m`+(riders.length>1?` <small>(+${riders.length-1})</small>`:'')}
  else if(P.fuel<22){tgt=stationTarget()||FUEL.reduce((a,f)=>!a||dd(f)<dd(a)?f:a,null);txt=`⛽ Presque vide : ${esc(tgt?.name||'station')} · ${tgt?Math.round(dd(tgt)):0} m`}
  else{let b=null,bd=1e9;for(const c of clients)if(c.state==='wait'&&c.g.visible&&(!tuto?.client||c===tuto.client)){const d=Math.hypot(c.g.position.x-P.x,c.g.position.z-P.z);if(d<bd){bd=d;b=c}}tgt=b&&{x:b.g.position.x,z:b.g.position.z,stopRadius:tuto?7:5.5,name:'Client à prendre • '+b.name};txt=b?`Client « ! » · ${Math.round(bd)} m`:'Roule : un client « ! » va apparaître'}
  showStop(tgt?.stop);
@@ -3155,7 +3156,7 @@ function labels(){
  if(!rd.isWebGLRenderer)return;
  const w=innerWidth,h=innerHeight,small=w<600;
  const slots=[],wide=small?148:184;
- const limit=aerial?6:small?2:3;
+ const limit=aerial?6:small?1:2;
  const top=small?h*.36:h<480?76:100;
  for(const {p,d} of orderedPlaces()){
   if(tuto&&p!==stationTarget()&&(p!==focusTarget||d>80))continue;

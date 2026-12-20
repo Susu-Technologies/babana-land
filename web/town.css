@@ -247,3 +247,37 @@ body.bigmap:not(#_) #map.large{width:min(84vw,69vh);height:min(84vw,69vh);bottom
 
 .dialogue #coach.tip{display:none!important}
 #toast{width:max-content;max-width:min(88vw,460px);box-sizing:border-box}
+
+
+/* ---------- écran allégé : en roulant, seulement l'utile ; le reste s'affiche en pause.
+   Pas de :is() ni de :has() : les navigateurs de 2020 ignoreraient la règle entière. */
+body:not(.paused):not(.intro) #sound,body:not(.paused):not(.intro) #camera,body:not(.paused):not(.intro) #restartNow,
+body:not(.paused) #gradeName,body:not(.paused) #clock,body:not(.paused) #rep,body:not(.paused) .goal,
+#fuelPct,#roadBadge,#smell:not(.bad),
+.paused #fuelAction,.paused #compareClients,.paused #ask,.paused #saddle,.paused #reverse{display:none!important}
+body:not(.tuto) #joy:after{display:none}
+#pim{font-size:30px}
+#pause,#ask,#fuelAction,#compareClients{box-sizing:border-box;min-width:46px;height:46px;min-height:46px;padding:0 10px;border-radius:23px;font-size:17px;line-height:1}
+#pause{left:auto;right:12px;top:172px;width:46px;padding:0}
+#sound{left:auto;right:12px;top:228px}
+#camera{top:274px}
+#mission{width:max-content}
+.tuto #fuelAction{top:228px}
+@media(max-height:480px){#pause{left:auto;top:104px}#sound{top:156px}#camera{top:192px}#fuelAction,.tuto #fuelAction{top:156px}}
+@media(max-width:640px) and (orientation:portrait){
+#pause,.tuto #pause{left:auto;right:132px;top:10px;width:46px;font-size:17px}
+#sound,.tuto #sound{left:auto;right:10px;top:200px;width:auto;padding:8px;font-size:12px}
+#camera{top:242px}
+#mission{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 20px)}
+#ask{bottom:calc(30vw + 34px)}
+#compareClients{bottom:calc(30vw + 90px)}
+.tuto #fuelAction{top:173px}
+}
+.paused .rb,.paused #joy,.paused #speed,.dialogue #mission{display:none!important}
+@media(max-height:480px){
+#pause{right:112px;top:10px}
+#speed{top:108px;bottom:auto}
+#fuelAction,.tuto #fuelAction{top:146px;height:42px;min-height:42px}
+#sound{top:112px}#camera{top:152px}
+#compareClients{top:202px}
+}

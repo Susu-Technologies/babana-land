@@ -20,7 +20,7 @@ import {dress} from './outfit.js';
 import {prepModel} from './look.js';
 import {chibify} from './chibi.js';
 import {startMascot} from './mascot.js';
-import {retry,loadScript} from './retry.js';
+import {retry,download,loadScript} from './retry.js';
 import {follow,vercel} from './visites.js';
 const names=['f1','m1','f2','m2','f3'],sizes=[2511400,1626188,2748872,1662788,2427400],got=names.map(()=>0);
 const total=sizes.reduce((a,b)=>a+b,0),go=document.getElementById('goSoon'),txt=document.getElementById('ltxt');
@@ -40,7 +40,7 @@ const manager=new THREE.LoadingManager();
 if(window.pack)manager.setURLModifier(path=>path.endsWith('colormap.png')?pack.colormap:path);
 const loader=new GLTFLoader(manager);
 function loadAsset(n,progress){
- if(!window.pack)return retry(()=>loader.loadAsync(url(n),progress));
+ if(!window.pack)return retry(()=>download(url(n),progress)).then(data=>loader.parseAsync(data,'models/'));
  // Éviter le tableau intermédiaire de plusieurs millions d'octets sur téléphone.
  const data=atob(pack[n]),buf=new Uint8Array(data.length);
  for(let i=0;i<data.length;i++)buf[i]=data.charCodeAt(i);
