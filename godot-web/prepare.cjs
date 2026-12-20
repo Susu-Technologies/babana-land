@@ -1,0 +1,16 @@
+const fs=require('node:fs');
+process.chdir(__dirname);
+const raw=fs.readFileSync('../web/mvog-data.js','utf8');
+const data=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+global.window={};
+require('../web/heights.js');
+if(window.HEIGHTS.length!==data.bld.length)throw Error('Recalculer les hauteurs avec web/tools/heights.py');
+data.heights=window.HEIGHTS;
+fs.writeFileSync('quartier.json', JSON.stringify(data));
+for(const model of ['m1.glb','motorcycle.glb'])fs.copyFileSync('../web/models/'+model,model);
+fs.copyFileSync('../web/yaounde.jpeg','yaounde.jpeg');
+fs.mkdirSync('build/web',{recursive:true});
+fs.writeFileSync('build/.gdignore','');
+for(const name of ['taxi.glb','van.glb','f1.glb','m2.glb'])fs.copyFileSync('../web/models/'+name,name);
+fs.mkdirSync('Textures',{recursive:true});
+fs.copyFileSync('../web/models/Textures/colormap.png','Textures/colormap.png');
