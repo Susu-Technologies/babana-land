@@ -1,6 +1,6 @@
-# Banana Land • Mvog-Mbi
+# Babana Land • Mvog-Mbi
 
-Ouvrir Banana-Land.html dans Edge ou Chrome pour jouer hors ligne, sans installation. Le fichier autonome est généré par npm run build. La vue du dessus prend le relais si le navigateur ne crée pas de contexte WebGL.
+Ouvrir Babana-Land.html dans Edge ou Chrome pour jouer hors ligne, sans installation. Le fichier autonome est généré par npm run build. La vue du dessus prend le relais si le navigateur ne crée pas de contexte WebGL.
 
 ## Jouer
 
@@ -8,17 +8,25 @@ Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.
 
 1. Repère un client « ! » (la flèche en haut de l’écran t’y mène).
 2. Arrête-toi près de lui et accepte son prix.
-3. Suis la flèche jusqu’à sa destination et arrête-toi : il paie à l’arrivée.
+3. Suis la flèche jusqu’au panneau ARRÊT. Ralentis sous 6 km/h et immobilise-toi sur la zone peinte en bord de rue. Le client descend côté trottoir et te paie.
 
 Commandes : sur téléphone, maintenir GAZ et tourner au joystick (FREIN, KLAXON). Au clavier, flèches ou ZQSD / WASD, Espace pour klaxonner, Échap pour la pause.
 
-La page d’accueil charge le quartier pendant qu’on lit : la barre remplit le bouton Jouer, qui devient Continuer quand une partie est sauvegardée (Nouvelle partie garde le grade). La première course est guidée, une consigne à la fois : avancer, tourner, rejoindre le client, s’arrêter, accepter le prix, suivre la flèche, s’arrêter à destination, être payé. « Passer le tutoriel » est toujours possible et le tutoriel ne revient pas (career.tutorial dans la sauvegarde). Pendant cette course, la police, l’essence détaillée, les itinéraires alternatifs, Parler, la vue aérienne et les statistiques sont masqués.
+Au premier départ, maintiens GAZ, ↑ ou Z. Aïcha attend environ 24 m devant la moto. Le freinage est assisté. Accepte la course, puis garde l’accélérateur enfoncé pour suivre les chevrons turquoise. La direction accompagne les courbes et te laisse la main dès que tu tournes. Le bouton « Passer » désactive les aides de cette première course. Une fois terminée ou passée, elle ne revient plus sur ce profil (`career.tutorial`).
 
 Ensuite, chaque système est présenté par une bulle d’une ligne la première fois qu’il se présente : essence basse, panne sèche, grande carte, négociation, deuxième passager, passants à qui parler (career.seen). Les tests automatisés (navigator.webdriver) démarrent sans tutoriel ; localStorage « bl-tuto » = « 1 » le force, « 0 » le coupe. node tuto.cjs, node tuto.cjs phone et node tuto.cjs phone flat jouent la première course et enregistrent des captures (dossier $SHOTS).
 
+### La moto
+
+La 125 classique a un réservoir bleu à filets vert, rouge et jaune, un phare rond, des roues à rayons et une longue selle plate. La selle s’allonge pour accueillir jusqu’à trois passagers. Le guidon et la fourche suivent la direction. Les réglages de conduite restent les mêmes. La géométrie est construite dans `classic-bike.js`, y compris la version simplifiée des motos en circulation.
+
 ### Détails de guidage
 
-Le trait turquoise de la mini-carte montre le trajet sélectionné. Les pointillés violets indiquent une alternative quand sa longueur diffère. Agrandir la carte (M ou toucher la mini-carte) pour comparer « Raccourci » et « Grands axes ». Le trajet est recalculé après quatre mètres de déplacement ou un changement de destination ; « cap direct » signifie que seule la direction est connue. Un point de dépose peut se situer dans la rue voisine. Les sens uniques suivent les attributs de l’extrait ; temps et itinéraires sont propres au jeu.
+La mini-carte suit la moto. La carte agrandie garde le nord en haut. Les boutons − et + règlent le zoom et « Satellite » affiche l’image Sentinel-2 de décembre 2024 sous le tracé des rues.
+
+Le trait turquoise, la flèche et les chevrons mènent à l’arrêt, environ un mètre à l’intérieur du bord. Le nom reste au-dessus du lieu. La dépose est validée à moins de 7 m et sous 1,6 m/s. Le remplissage à la pompe conserve son rayon de 18 m autour de la station.
+
+Agrandis la carte avec M ou touche la mini-carte. Les pointillés violets montrent un autre trajet. Si un détour évite des sacs et consomme moins, le guidage propose le « Trajet économe ». Tu peux aussi choisir « Grands axes ». Le trajet est recalculé après quatre mètres ou un changement de destination. « Cap direct » signifie que seule la direction est connue. Les sens uniques suivent les données OpenStreetMap.
 Le bouton Son ou V suspend tout le son. Vue aérienne permet de survoler la scène 3D. La sauvegarde dépend du navigateur et de l’adresse du jeu. La version hébergée propose aussi l’ancien parcours via classic.html.
 Sans Edge, les tests navigateur tournent avec le Chromium de Playwright : npx playwright-core install chromium-headless-shell, puis BL_CHROMIUM=1 NODE_OPTIONS="--require ./tests/pw-local.cjs" node verify.cjs file.
 
@@ -40,11 +48,25 @@ Arrêter la moto à moins de 10 m d’un passant, sans mur entre lui et la moto.
 
 Le tracé des rues et les empreintes des bâtiments proviennent de l’extrait OpenStreetMap du projet (© contributeurs OpenStreetMap, ODbL, https://www.openstreetmap.org/copyright). L’altitude est interpolée sur une grille SRTM de 65 × 65 points via OpenTopoData. Les façades, la végétation et les collines au-delà du périmètre sont stylisées. Voir credits.txt et mvog-data.js.
 
+Les hauteurs de bâtiments sans étage renseigné utilisent les estimations Open Buildings disponibles. Les boutiques de `shopfronts.js` sont fictives et ne décrivent pas les commerces aux adresses réelles.
+
+Les accessoires du marché sont regroupés dans `models/marche.glb`. Le jeu les charge en ligne et les intègre à l’édition autonome. Pour les régénérer depuis ce dossier avec Blender 5.3, lancer `blender -b --factory-startup -P tools/market.py`, puis `npm run build`. Les gestes et le regard sont dans `pose.js`. Les six portraits de `sprites/portraits.png` servent de texture aux visages sculptés dans `faces.js`. La position des yeux, l’inclinaison du visage et les dimensions de l’image déterminent les coordonnées de texture. Si la planche change, adapter `anchors` dans ce même fichier. La préparation des squelettes reste dans `chibi.js`.
+
+La planche a été générée avec l’outil intégré imagegen à partir de la référence fournie. Sa consigne est conservée dans `tools/portraits-prompt.txt`.
+
+Pour contrôler les modèles avec les portraits existants, lancer `node tools/render-sheet.cjs` dans `web/`. Edge rend les six personnages de `tools/sheet.mjs` dans `personnages-3d.jpg`. Pour une vue de profil, utiliser `node tools/render-sheet.cjs 1.3 profil.jpg`. Le deuxième paramètre évite d’écraser la vue de face.
+
 ## Développement
 
 Depuis web, avec Node.js et Python 3, exécuter npm ci puis npm start. Ouvrir http://127.0.0.1:8137/. Sous Windows utiliser npm.cmd si PowerShell bloque npm.ps1.
 Avec le serveur actif, npm test lance les contrôles Edge pour le serveur, le fichier autonome et le mode sans WebGL. node help.cjs 3d teste la conversation et le retour au guidage. node streets.cjs vérifie les déplacements et le guidage. node test.cjs teste l’ancien parcours.
 Pour héberger le jeu, déployer le contenu de dist sur un serveur statique HTTPS en conservant les sous-dossiers. Le mode hors ligne devient disponible après mise en cache complète.
+
+### Fréquentation et mise en ligne
+
+Les chiffres se lisent dans l’onglet Analytics du projet Vercel `banana-land` (à activer une fois). Rien ne s’affiche dans le jeu. `visites.js` envoie les étapes `/jouer`, `/premiere-course`, `/10-minutes` et `/retour` (revenu un autre jour), sans cookie. Les tests, le fichier autonome et le serveur local n’envoient rien.
+
+Pour mettre en ligne : `npm run build`, puis déployer `dist` dans le projet Vercel `banana-land`.
 
 ### Retrouver sa destination
 
@@ -71,10 +93,30 @@ Les tests node day.cjs flat et node day.cjs vérifient la panne, la marche, l’
 
 ### Relief, fin de partie et repères
 
-La pente affichée est mesurée sur huit mètres dans la direction du véhicule à partir des altitudes interpolées. Le seuil de 3 % est un choix de gameplay. À sec, sur le plat, le conducteur tient le guidon et la poignée de selle pour pousser. En montée, chaque passager descend après négociation. Le montant proposé tient compte du trajet effectué, du confort et des avances. Le tarif peut être accepté, renégocié ou abandonné.
+La pente est mesurée sur huit mètres dans l’axe de la moto. À l’arrêt, moteur allumé, la moto tient seule en pente jusqu’au prochain coup de gaz. Pour reculer à l’arrêt, appuie sur ↓, S ou FREIN, ou tire le joystick vers le bas : le recul est immédiat. En roulant, la même commande freine d’abord, puis recule si tu la gardes appuyée. R ou le bouton Reculer, affiché après un choc, font la même chose.
+
+À sec, ferme le menu ou choisis Pousser. Sur une descente d’au moins 3 %, touche **Monter en selle** ou appuie sur **B**. La moto roule moteur coupé. Tu peux tourner et freiner. Pour recommencer à pousser, ralentis sous 2 km/h et touche **Descendre** ou appuie de nouveau sur **B**. Sur le plat, le pilote descend tout seul à l’arrêt. À pied, tu peux tourner sur place pour orienter la moto vers la descente.
+
+Les passagers restent à bord en roue libre. À pied dans une montée d’au moins 3 %, chaque passager descend après négociation. Le montant proposé tient compte du trajet effectué, du confort et des avances. Le tarif peut être accepté, renégocié ou abandonné.
 
 Quand le solde et le carburant sont simultanément épuisés, la partie se termine. Une livraison ou un aller-retour déjà payé est honoré avant cette vérification. Recommencer réinitialise la partie courante en conservant le grade et le réglage audio. Sur téléphone, le bouton apparaît en pause.
 
 Sur la latérite, la moto accélère et freine plus lentement, la direction réagit moins vite et la consommation augmente. Les vibrations, le grondement et la poussière dépendent de la vitesse. Les lieux sont sélectionnables dans la carte agrandie. Les neuf stations de l’extrait ont des modèles 3D. Leur implantation est ajustée à une surface libre proche du point cartographique. Le détail des enseignes et des bâtiments est une interprétation artistique.
 
 Les visuels des stations et des lignes électriques ont été développés avec Claude Code. Les tests node places.cjs et node immersive.cjs vérifient les emplacements, les pistes, la poussée, la négociation et le redémarrage.
+
+### Choisir une course
+
+Appuie sur C ou touche Comparer. Le jeu propose jusqu’à trois clients et indique le prix probable, l’essence et le gain après carburant. Le devis inclut le trajet jusqu’au client choisi. Lors de la négociation, le chiffre affiché concerne ce qu’il reste à rouler. Le tarif du carburant est arrondi aux 5 F supérieurs. Le jeu couvre jusqu’à 3 % du réservoir au-delà du devis kilométrique. Une même consommation est déduite une seule fois du réservoir et compte pour chaque client présent.
+
+### Barrages d’ordures
+
+Après le tutoriel, repère les poubelles sur fond orange sur la carte. Douze barrages de sacs et cartons traversent la rue, dont trois entre 120 et 350 m du départ. Une alerte apparaît à l’approche. Franchir les sacs moteur allumé ralentit la moto, secoue les clients et coûte **4 % du réservoir** par passage, même si tu as encore de la marge sur le devis. Une fois sorti, repasser dans les sacs coûte à nouveau 4 %. À pied ou en roue libre, le passage est gratuit. Comparer et la négociation indiquent le nombre de barrages et leur coût quand le trajet en traverse.
+
+Évite les sacs qui secouent les passagers et les bacs solides. Les alertes signalent les nids-de-poule, les écoles de 7 h à 17 h et les coins sombres de 20 h à 5 h. Dans ces derniers, repars avant la fin du compte à rebours.
+
+### Contrôles de conduite
+
+`tests/town.test.mjs` charge le graphe et les personnages dans Node, sans navigateur. Il contrôle notamment les 95 destinations desservies sur 121, le tutoriel, les appuis du pilote et la perte d’essence. Pour les vérifications visuelles, `window.__bl` expose `DEST` et ses arrêts `stop`, `beacon`, `BLOCKS`, `bodyG` et `rider`.
+
+Les formules de conduite et de suspension se trouvent dans `physics.js`, la consommation commune dans `budget.js`. Lancer `npm run unit` puis `npm run build`. Avec le serveur sur 8137, exécuter séparément `node coast.cjs`, `node coast.cjs phone 3d`, `node street-life.cjs` et `node street-life.cjs phone`. Le dernier scénario compare aussi les destinations accessibles en reconstruisant le graphe sans les bacs.

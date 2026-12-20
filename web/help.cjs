@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true});
 p.setDefaultTimeout(45000);
 p.on('pageerror',e=>console.log(e.stack));
 await p.context().setOffline(true);
-await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
 await p.tap('#go');await p.waitForFunction(()=>__bl.guidance);await p.tap('#ask');
 await p.screenshot({path:'conversation.jpg'});console.log(await p.innerText('#dlg'));
 await p.locator('#dlg button').first().tap();console.log(await p.innerText('#dlg'));

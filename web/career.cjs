@@ -7,10 +7,10 @@ try{
  const p=await b.newPage({viewport:phone?{width:390,height:844}:{width:1000,height:620},hasTouch:phone,isMobile:phone});p.setDefaultTimeout(20000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  await p.context().setOffline(true);
- const url=require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href,key='banana-town-1';
+ const url=require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href,key='banana-town-1';
  const ride=price=>p.evaluate(price=>{
   const {P,clients,openTalk,accept}=__bl,c=clients.find(c=>c.state==='wait'&&c.g.visible);
-  openTalk(c);accept(c,price);const r=__bl.riders.at(-1);Object.assign(P,{x:r.dest.x,z:r.dest.z,v:0});return r.name;
+  openTalk(c);accept(c,price);const r=__bl.riders.at(-1);Object.assign(P,{...r.dest.stop,v:0});return r.name;
  },price);
  await p.goto(url);await p.click('#go');
  const start=await p.evaluate(()=>({x:__bl.P.x,z:__bl.P.z}));
@@ -40,7 +40,7 @@ try{
  assert.equal(await p.evaluate(()=>__bl.clients.filter(c=>c.rose&&c.state==='wait').length),1);
  await p.evaluate(()=>{const c=__bl.clients.find(c=>c.rose);Object.assign(__bl.P,{x:c.g.position.x+2,z:c.g.position.z,v:0});__bl.openTalk(c)});
  assert.match(await p.innerText('#dlg'),/Mama Rose/);assert.match(await p.innerText('#dlg'),/on me dit que tu roules bien/);
- await p.evaluate(()=>{const c=__bl.clients.find(c=>c.rose);__bl.accept(c,300);const r=__bl.riders[0];Object.assign(__bl.P,{x:r.dest.x,z:r.dest.z,v:0})});
+ await p.evaluate(()=>{const c=__bl.clients.find(c=>c.rose);__bl.accept(c,300);const r=__bl.riders[0];Object.assign(__bl.P,{...r.dest.stop,v:0})});
  await p.waitForFunction(()=>__bl.career.regulars.rose?.rides===1);
  // Son colis part par la gare routière.
  const parcel=await p.evaluate(start=>{Object.assign(__bl.P,start);Object.assign(__bl.career,{grade:3});__bl.career.stats.parcels=0;

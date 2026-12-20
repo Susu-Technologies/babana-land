@@ -1,5 +1,5 @@
 © contributeurs OpenStreetMap https://www.openstreetmap.org/copyright (ODbL) • SRTM via OpenTopoData
-# Crédits des assets — Banana Land
+# Crédits des assets — Babana Land
 
 Tous les assets ci-dessous sont sous licence **CC0 1.0 (domaine public)** : usage personnel et commercial libre, attribution non obligatoire (on crédite quand même). Licences vérifiées sur les pages sources le 2026-12-09. Script de re-téléchargement : `../tools/fetch_assets.sh`.
 
@@ -15,7 +15,11 @@ Le son du moteur et le klaxon sont synthétisés en code (`scripts/Audio/EngineS
 
 Les fichiers `*_basecolor.jpg`, `*_normal.jpg`, `*_roughness.jpg` à côté des `.glb` sont extraits automatiquement par l'import Godot depuis les `.glb` ci-dessus (même licence).
 
-## Personnages Banana Land (godot/assets/models/characters/banana/)
+## Personnages Babana Land (godot/assets/models/characters/banana/)
 - Corps, visages, cheveux : **Universal Base Characters** par Quaternius — CC0 1.0 (https://quaternius.com/packs/universalbasecharacters.html).
 - Animations : **Universal Animation Library** par Quaternius — CC0 1.0 (https://quaternius.itch.io/universal-animation-library).
 - Proportions chibi, vêtements streetwear (t-shirts tie-dye, pantalons larges, baskets), chaînes : générés par `godot/tools/characters/chibify.py` (Blender 5.3, headless).
+
+Contains modified Copernicus Sentinel data 2024. Image Sentinel-2 L2A S2A_32NQK_20241201_0_L2A, 1er décembre 2024.
+Hauteurs estimées, Google Research Open Buildings 2.5D Temporal Dataset (2023), ODbL.
+https://sites.research.google/gr/open-buildings/temporal

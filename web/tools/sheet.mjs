@@ -14,18 +14,21 @@ const sc = new T.Scene();
 sc.add(new T.HemisphereLight(0xfff1d6, 0x9a6a40, .62));
 const key = new T.DirectionalLight(0xffe2b0, .7); key.position.set(-2, 3, 4); sc.add(key);
 const cam = new T.PerspectiveCamera(+(Q.get('fov') || 22), W / H, .1, 60);
+if(chibify)await (await import('../faces.js')).loadPortraits(T,'../sprites/portraits.png');
 const names = ['f1', 'm1', 'f2', 'm2', 'f3'], L = new GLTFLoader();
 const sel = Q.get('only') ? Q.get('only').split(',') : names;
-let x0 = -(sel.length - 1) / 2 * 1.15;
-for (const n of sel) {
+const gap=+(Q.get('gap')||1.15);
+let x0 = -(sel.length - 1) / 2 * gap;
+for (const role of sel) {
+  const n=role==='driver'?'m1':role;
   const g = await L.loadAsync('../models/' + n + '.glb');
   prepModel(T, g); if (chibify) chibify(T, g, n); if (Q.has('debug')) {const bb = new T.Box3().setFromObject(g.scene); console.log(n, JSON.stringify(g.scene.userData.head), 'top', bb.max.y.toFixed(3))}
   const m = clone(g.scene); m.scale.setScalar(1.08);
-  if (Q.has('dress') && n === 'm1') dress(T, m);
+  if (role==='driver' || Q.has('dress') && n === 'm1') dress(T, m);
   m.traverse(o => {if (o.isMesh) o.frustumCulled = false});
   const mx = new T.AnimationMixer(m), c = g.animations.find(a => a.name === anim);
   if (c) mx.clipAction(c).play(); mx.update(at);
-  const grp = new T.Group(); grp.add(m); grp.position.x = x0; x0 += 1.15; grp.rotation.y = +(Q.get('ry') || 0); sc.add(grp);
+  const grp = new T.Group(); grp.add(m); grp.position.x = x0; x0 += gap; grp.rotation.y = +(Q.get('ry') || 0); sc.add(grp);
   const fl = new T.Mesh(new T.CircleGeometry(.4, 24), new T.MeshBasicMaterial({color: 0xE2652B, transparent: true, opacity: .25})); fl.rotation.x = -Math.PI / 2; fl.position.set(grp.position.x, .002, 0); sc.add(fl);
 }
 const cy = +(Q.get('cy') || 1), cz = +(Q.get('cz') || 9.5);

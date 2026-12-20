@@ -5,7 +5,7 @@ try{
  const p=await b.newPage({viewport:{width:960,height:600}});
  const errors=[];p.on('pageerror',err=>{errors.push(err.message);console.log(err.stack)});
  await p.context().setOffline(true);
- await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
  await p.click('#go');await p.waitForFunction(()=>__bl.P.minutes>=361);
  await p.click('#pause');
  const minute=await p.evaluate(()=>__bl.P.minutes);

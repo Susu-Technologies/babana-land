@@ -8,7 +8,7 @@ p.setDefaultTimeout(25000);
 const errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
 await p.context().setOffline(true);
-await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
 await p.tap('#go');await p.waitForFunction(()=>__bl.guidance);
 const ride=await p.evaluate(()=>{
  const {clients,streets,DEST,P,openTalk,accept}=__bl;

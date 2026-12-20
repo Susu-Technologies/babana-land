@@ -10,7 +10,7 @@ try{
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,180))});
  await p.addInitScript(()=>{const A=window.AudioContext;window.AudioContext=class extends A{constructor(){super();window.audio=this}}});
  if(offline)await p.context().setOffline(true);
- await p.goto(offline?require('node:url').pathToFileURL(require('node:path').resolve('Banana-Land.html')).href:'http://127.0.0.1:8137/');
+ await p.goto(offline?require('node:url').pathToFileURL(require('node:path').resolve('Babana-Land.html')).href:'http://127.0.0.1:8137/');
  await p.click('#go');
  await p.waitForFunction(()=>window.audio?.state==='running');
  await p.click('#sound');

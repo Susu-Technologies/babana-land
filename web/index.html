@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land – Mvog-Mbi</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Babana Land – Mvog-Mbi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 /* VOICE: rue de Yaoundé, camfranglais, bande dessinée ensoleillée
@@ -8,7 +8,7 @@
    LAYOUT: argent + essence en haut à gauche, mini-carte ronde en haut à droite, mission au centre, commandes en bas */
 :root{--ink:#14301F;--cream:#FFF4DC;--sun:#FFC93C;--red:#d8432a;--orange:#E2652B}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;font:16px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;font:16px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card{background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
 #hud{position:fixed;left:10px;top:10px;padding:6px 14px 8px;z-index:10;width:min(46vw,230px)}
@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid #1e7fd6;outline-offset:2px}
 /* benskineur 3D (mascot.js) : canvas transparent ajouté dès que le modèle m1 est chargé */
 #intro .mascot3d{position:relative;z-index:1;flex:none;height:min(80vh,580px);width:min(40vh,290px);opacity:0;transition:opacity .5s;pointer-events:none}
 #intro .mascot3d.on{opacity:1}
-#intro.m3d:not(:has(.mascot3d)){padding-left:calc(14px + 3vw + min(40vh,290px))}
+#intro.mascotPending{padding-left:calc(14px + 3vw + min(40vh,290px))}
 .w-card{position:relative;z-index:1;width:min(94vw,500px);background:var(--cream);border:4px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:18px 20px 14px;text-align:center}
 .w-card h1{margin:0;font:900 clamp(40px,8vw,62px)/.95 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;color:var(--sun);-webkit-text-stroke:2px var(--ink);text-shadow:0 5px 0 var(--ink);transform:rotate(-2deg)}
 .w-place{margin:8px 0 6px;font-weight:800;color:var(--orange);letter-spacing:.08em;text-transform:uppercase;font-size:14px}
@@ -81,21 +81,22 @@ kbd{display:inline-block;min-width:28px;padding:1px 7px;border:2.5px solid var(-
 #newGame{margin:4px auto 0;background:none;border:0;font:700 14px "Baloo 2",system-ui,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer}
 #newGame[hidden]{display:none}
 .w-card footer{margin-top:8px;font-size:11px;opacity:.7}.w-card footer a{color:inherit}
-@media(max-width:760px){#intro{flex-direction:column;justify-content:flex-start;gap:0}#intro .mascot3d{height:clamp(110px,21vh,190px);width:clamp(70px,13vh,120px);margin:0 0 -14px;align-self:flex-end;margin-right:max(4vw,calc(50% - 230px))}#intro.m3d:not(:has(.mascot3d)){padding-left:14px;padding-top:calc(14px + clamp(110px,21vh,190px) - 14px)}}
+/* Sur téléphone, le soleil passe à gauche : son centre clair tombait entre les jambes du personnage. */
+@media(max-width:760px){#intro{background:radial-gradient(circle at 20% 11%,#fff6c8 0 9vmin,#FFC93C 9.2vmin 16vmin,transparent 16.2vmin),repeating-conic-gradient(from 0deg at 20% 11%,#ffd866 0 8deg,#ffe48f 8deg 16deg);flex-direction:column;justify-content:flex-start;gap:0}#intro .mascot3d{height:clamp(110px,21vh,190px);width:clamp(70px,13vh,120px);margin:0 0 -14px;align-self:flex-end;margin-right:max(4vw,calc(50% - 230px))}#intro.mascotPending{padding-left:14px;padding-top:calc(14px + clamp(110px,21vh,190px) - 14px)}}
 @media(max-width:420px){.w-card{padding:14px 12px 10px}.w-pitch{font-size:16px}.w-steps li{font-size:12.5px}.w-steps svg{width:44px;height:44px}}
 @media(max-height:560px){#intro{align-items:flex-start}.w-card{padding:10px 14px}.w-card h1{font-size:38px}.w-pitch{font-size:15px;margin-bottom:8px}.w-steps svg{width:36px;height:36px}.w-go{min-height:50px;font-size:22px}#intro .mascot3d{height:88vh;width:44vh}}
 @media(prefers-reduced-motion:reduce){.w-go{animation:none!important}}
 </style>
 <script src="mvog-data.js"></script>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="town.css"></head><body>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="town.css"></head><body class="intro">
 <div id="intro">
-<main class="w-card"><h1>Banana Land</h1><p class="w-place">Mvog-Mbi · Yaoundé</p>
+<main class="w-card"><h1>Babana Land</h1><p class="w-place">Mvog-Mbi · Yaoundé</p>
 <p class="w-pitch">Tu es benskineur à Mvog-Mbi : trouve des clients, emmène-les, gagne des FCFA.</p>
 <ol class="w-steps"><li><b>1</b><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4a20 20 0 0 1 20 20c0 13-12 18-16 26-1 2-7 2-8 0-4-8-16-13-16-26A20 20 0 0 1 30 4z" fill="#FFC93C" stroke="#14301F" stroke-width="4"/><path d="M30 13v15" stroke="#14301F" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="37" r="3.6" fill="#14301F"/></svg>Repère un client « ! »</li><li><b>2</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="14" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><circle cx="44" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><path d="M14 44l10-16h14l6 16M24 28l-4-8h8" fill="none" stroke="#E2652B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="14" r="4.5" fill="#14301F"/><path d="M52 19v13" stroke="#14301F" stroke-width="5" stroke-linecap="round"/><path d="M3 56h54" stroke="#14301F" stroke-width="4" stroke-linecap="round"/></svg>Arrête-toi près de lui</li><li><b>3</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#E2652B" stroke="#14301F" stroke-width="4"/><path d="M30 13l13 15h-8v16H25V28h-8z" fill="#fff" stroke="#14301F" stroke-width="3.5" stroke-linejoin="round"/></svg>Suis la flèche jusqu’à sa destination</li></ol>
 <p class="w-ctrl touch"><span>Maintiens <i class="pill">GAZ</i></span><span>+ tourne au <i class="pill joy">joystick</i></span></p>
 <p class="w-ctrl keys"><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> rouler</span><span><kbd>Espace</kbd> klaxon</span></p>
 <button id="goSoon" class="w-go" disabled>Jouer</button><small id="ltxt">Mvog-Mbi se construit… 0 %</small><button id="newGame" hidden>Nouvelle partie</button>
-<footer><span id="lmode"></span>Carte © contributeurs OpenStreetMap (ODbL) · Relief SRTM<span class="classic"> · <a href="classic.html">Ancien parcours</a></span></footer></main></div>
+<footer><span id="lmode"></span>Carte © contributeurs OpenStreetMap (ODbL) · Relief SRTM · Contains modified Copernicus Sentinel data 2024<span class="classic"> · <a href="classic.html">Ancien parcours</a></span></footer></main></div>
 <script>document.documentElement.classList.add(matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches)?'touch':'keys')</script>
 
 <script>
@@ -105,12 +106,14 @@ if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').catch(console.warn);
 }
 addEventListener('error',e=>{
- if(!e.message)return;
+ // Les extensions et les navigateurs intégrés (Facebook, WhatsApp) signalent aussi leurs propres erreurs : on les ignore.
+ if(!e.message||/^Script error|ResizeObserver/.test(e.message)||e.filename&&!e.filename.startsWith(location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')))return;
  const msg=document.createElement('p');
- msg.style='position:fixed;inset:20% 10% auto;background:#fff4da;color:#422;padding:24px;z-index:200';
- msg.textContent='Banana Land • '+e.message+' (ligne '+e.lineno+')';
+ msg.style='position:fixed;top:20%;left:10%;right:10%;background:#fff4da;color:#422;padding:24px;z-index:200';
+ msg.textContent='Babana Land • '+e.message+' (ligne '+e.lineno+')';
  document.body.appendChild(msg);
 });
 </script>
-<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Utilise le fichier autonome Banana-Land.html ou ouvre le jeu depuis son serveur.'"></script>
+<script nomodule>document.getElementById('ltxt').textContent='Ce navigateur est trop ancien pour le jeu. Mets-le à jour, ou ouvre le lien dans Chrome.'</script>
+<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Connexion coupée. Vérifie ton réseau, puis réessaie.';var b=document.getElementById('goSoon');b.textContent='Réessayer';b.disabled=false;b.onclick=function(){location.reload()}"></script>
 </body></html>

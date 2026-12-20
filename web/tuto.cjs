@@ -10,7 +10,7 @@ try{
  const p=await b.newPage({viewport:phone?{width:390,height:844}:{width:1280,height:720},hasTouch:phone,isMobile:phone});p.setDefaultTimeout(60000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  await p.addInitScript(()=>localStorage.setItem('bl-tuto','1'));
- await p.goto(require('node:url').pathToFileURL(path.resolve('Banana-Land.html')).href);
+ await p.goto(require('node:url').pathToFileURL(path.resolve('Babana-Land.html')).href);
  await p.waitForSelector('#go:not([disabled])');
  assert.equal(await p.innerText('#go'),'Jouer');
  await p.screenshot({path:shot('1-accueil')});
@@ -18,37 +18,47 @@ try{
  await p.waitForFunction(()=>__bl.tuto==='gas');
  await p.waitForTimeout(500);await p.screenshot({path:shot('2-gaz')});
  const step=s=>p.waitForFunction(s=>__bl.tuto===s,s);
- // avancer
- if(phone){const box=await p.locator('#gaz').boundingBox(),s=await p.context().newCDPSession(p);
-  await s.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+40,y:box.y+40}]});await step('turn');
-  await s.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
- else{await p.keyboard.down('z');await p.waitForFunction(()=>__bl.P.v>1);
-  console.log('clavier : vitesse',await p.evaluate(()=>__bl.P.v.toFixed(1)+' m/s'));
-  // Le rendu logiciel est lent : on complète la distance si besoin pour ne tester que l'enchaînement.
-  await p.waitForTimeout(3000);await p.evaluate(()=>{if(__bl.tuto==='gas'){const P=__bl.P;P.x+=Math.sin(P.h)*13;P.z+=Math.cos(P.h)*13}});
-  await step('turn');await p.keyboard.up('z')}
- await p.waitForTimeout(300);await p.screenshot({path:shot('3-tourner')});
- // tourner (clavier dans les deux cas : le test vise la progression, pas le joystick)
- await p.evaluate(()=>{__bl.P.h+=1.3;__bl.P.v=3});
- await step('find');
- await p.waitForTimeout(600);await p.screenshot({path:shot('4-client')});
- // se rapprocher du client et s'arrêter
- await p.evaluate(()=>{const c=__bl.clients.find(c=>c.state==='wait'&&c.g.visible&&Math.hypot(c.g.position.x-__bl.P.x,c.g.position.z-__bl.P.z)<120)||__bl.clients[0];const g=c.g.position;__bl.P.x=g.x+2;__bl.P.z=g.z+2;__bl.P.v=0});
- await p.waitForFunction(()=>['stop','deal'].includes(__bl.tuto));
- await step('deal');
+ // Un seul geste doit suffire jusqu'au premier client, sans modifier la position.
+ const box=await p.locator('#coach').boundingBox();
+ assert(box.height<60&&box.y+box.height<(phone?184:85),'consigne compacte et en haut');
+ assert(await p.locator('#mission').isHidden());
+ assert(await p.evaluate(()=>{
+   const {clients,P,guidance}=__bl,c=clients[0].g.position;
+   return (c.x-P.x)*Math.sin(P.h)+(c.z-P.z)*Math.cos(P.h)>16&&guidance.plan.short.length>10;
+ }));
+ await p.click('#map');await p.waitForSelector('#map.large');
+ assert(await p.locator('#coach').isHidden());
+ await p.click('[aria-label="Rapprocher"]');await p.click('[aria-label="Éloigner"]');
+ await p.click('#closeMap');
+ const touch=phone&&await p.context().newCDPSession(p);
+ const hold=async()=>{
+  if(!phone)return p.keyboard.down('z');
+  const r=await p.locator('#gaz').boundingBox();
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
+ };
+ const release=()=>phone?touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):p.keyboard.up('z');
+ await hold();await step('find');
+ await p.screenshot({path:shot('3-client')});
+ await step('stop');await step('deal');await release();
+ assert(await p.evaluate(()=>__bl.P.v<8));
  await p.waitForTimeout(300);await p.screenshot({path:shot('5-prix')});
- assert.equal(await p.locator('#dlg button:visible').count(),1);
+ assert.equal(await p.locator('#dlg button:visible').count(),2);
+ await p.click('#dlg .care');
+ assert.match(await p.innerText('#dlg'),/30 km/);
  await p.click('#dlg button:visible');
+ if(!flat)await p.waitForFunction(()=>!!__bl.transfer);
  await step('ride');
  await p.waitForTimeout(400);await p.screenshot({path:shot('6-suivre')});
  const dest=await p.evaluate(()=>{const d=__bl.riders[0].dest;return Math.hypot(d.x-__bl.P.x,d.z-__bl.P.z)});
  assert(dest<450,'première course courte : '+dest);
- await p.evaluate(()=>{const d=__bl.riders[0].dest;__bl.P.x=d.x+30;__bl.P.z=d.z;__bl.P.v=0});
- await step('drop');
- await p.evaluate(()=>{const d=__bl.riders[0].dest;__bl.P.x=d.x+8;__bl.P.z=d.z;__bl.P.v=0});
- await step('paid');
+ await p.waitForFunction(()=>!__bl.transfer);
+ await hold();
+ await p.waitForFunction(()=>__bl.tuto==='drop',null,{timeout:240000});
+ await step('paid');await release();
+ assert.equal(await p.evaluate(()=>__bl.P.rides),1);
+ assert(await p.locator('#fuelAction').isVisible());
  await p.waitForTimeout(700);await p.screenshot({path:shot('7-paye')});
- await p.click('#coachOk');
+ if(await p.locator('#coachOk').isVisible())await p.click('#coachOk');
  await p.waitForFunction(()=>__bl.tuto===null&&__bl.career.tutorial===true);
  await p.waitForTimeout(4500);
  await p.evaluate(()=>{__bl.saveTown()});

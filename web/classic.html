@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Babana Land</title>
 <meta name="theme-color" content="#102e30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
@@ -10,7 +10,7 @@
 #load i{display:block;height:100%;width:0;background:#ffd23f;transition:width .2s}
 #load small{font-weight:400;opacity:.8}
 </style></head><body>
-<div id="load"><h1>Banana Land</h1><div>Chargement des personnages…</div><div class="b"><i id="lbar"></i></div><small id="ltxt">0 Mo</small></div>
+<div id="load"><h1>Babana Land</h1><div>Chargement des personnages…</div><div class="b"><i id="lbar"></i></div><small id="ltxt">0 Mo</small></div>
 
 
 <script>
@@ -23,9 +23,9 @@ addEventListener('error',e=>{
  if(!e.message)return;
  const msg=document.createElement('p');
  msg.style='position:fixed;inset:20% 10% auto;background:#fff4da;color:#422;padding:24px;z-index:200';
- msg.textContent='Banana Land • '+e.message+' (ligne '+e.lineno+')';
+ msg.textContent='Babana Land • '+e.message+' (ligne '+e.lineno+')';
  document.body.appendChild(msg);
 });
 </script>
-<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Utilise le fichier autonome Banana-Land.html ou ouvre le jeu depuis son serveur.'"></script>
+<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Utilise le fichier autonome Babana-Land.html ou ouvre le jeu depuis son serveur.'"></script>
 </body></html>

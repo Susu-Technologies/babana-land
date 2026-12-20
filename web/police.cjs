@@ -6,7 +6,7 @@ try{
  const p=await b.newPage({viewport:{width:1000,height:620}});p.setDefaultTimeout(20000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  await p.context().setOffline(true);
- await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
  await p.click('#go');
  console.log('barrages',await p.evaluate(()=>__bl.COPS.map(c=>[c.name,Math.round(c.x),Math.round(c.z),c.on])));
  assert(await p.evaluate(()=>__bl.COPS.length>=2));

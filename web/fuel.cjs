@@ -6,7 +6,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  p.setDefaultTimeout(30000);
  const errs=[];p.on('pageerror',err=>{errs.push(err.message);console.log(err.stack)});
  await p.context().setOffline(true);
- await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
  const choose=async s=>p.locator('#dlg button').filter({hasText:s}).first().tap();
  await p.tap('#go');await p.waitForFunction(()=>__bl.guidance);
  const before=await p.evaluate(()=>{
@@ -34,7 +34,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.evaluate(()=>Object.assign(__bl.P,{fuel:0}));
  await choose('Entraide');await choose('Crédit du collègue');await choose('Accepter');
  assert(await p.evaluate(()=>__bl.P.debt===150&&__bl.P.fuel===10));
- await p.evaluate(()=>{const {P,riders}=__bl;const r=riders[0];r.dest={...r.dest,x:P.x,z:P.z}});
+ await p.evaluate(()=>{const {P,riders}=__bl;const r=riders[0];Object.assign(P,r.dest.stop,{v:0})});
  await p.waitForFunction(()=>__bl.P.rides===1);
  assert.equal(await p.evaluate(()=>__bl.P.debt),0);assert(await p.evaluate(()=>__bl.P.money<=110));
  assert.deepEqual(errs,[]);console.log('OK');

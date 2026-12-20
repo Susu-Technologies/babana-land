@@ -6,7 +6,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const errors=[];p.on('pageerror',err=>{errors.push(err.message);console.log(err.stack)});
  p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('WebGL'))console.log(m.text().slice(0,250))});
  await p.context().setOffline(true);
- await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
  await p.click('#go');await p.waitForFunction(()=>__bl.guidance);
  const scenario=await p.evaluate(()=>{
  const {P,grade,roadInfo,clearPath,taxis}=__bl,orig={x:P.x,z:P.z,h:P.h};

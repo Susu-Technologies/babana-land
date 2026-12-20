@@ -30,7 +30,7 @@ document.body.innerHTML=`<canvas id="c"></canvas>
 <div id="toast"></div><div id="dlg"><h3 id="dt"></h3><p id="dp"></p><div class="bs" id="db"></div></div>
 <div id="title">
 <section><strong>YAOUNDÉ &nbsp; / &nbsp; MVOG-MBI</strong>
-<h1>BANANA<br><span>LAND</span></h1>
+<h1>BABANA<br><span>LAND</span></h1>
 <p>Prends le guidon, négocie tes courses<br>et gagne 5 000 FCFA avant 20 h.</p>
 <button id="play">Démarrer →</button>
 <button id="help">Commandes</button>

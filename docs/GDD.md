@@ -1,4 +1,4 @@
-# Banana Land — Game Design Document
+# Babana Land — Game Design Document
 
 _Version 2, 2026-12-14. Conception en cours : [Un Mvog-Mbi vivant](superpowers/specs/2026-12-14-mvog-mbi-vivant-design.md). Suivi : [feuille de route](ROADMAP.md)._
 

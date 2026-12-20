@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const p=await b.newPage({viewport:{width:1040,height:620}});p.setDefaultTimeout(30000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  await p.context().setOffline(true);
- await p.goto(require('url').pathToFileURL(require('path').resolve('Banana-Land.html')).href);
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Babana-Land.html')).href);
  await p.click('#go');await p.waitForFunction(()=>__bl.guidance);
  console.log(await p.evaluate(()=>[__bl.streetArt.placed.length,__bl.streetArt.poles.length,__bl.FUEL.map(f=>[f.name,!!f.site])]));
  await p.screenshot({path:'depart.jpg'});

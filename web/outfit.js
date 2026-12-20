@@ -1,3 +1,4 @@
+import {fitFace} from './faces.js';
 // Tenue du benskineur (planche « benskin ») posée sur un modèle homme cloné :
 // casquette bleue à l'envers, gilet fluo à bandes grises sur maillot rouge à col vert et étoile jaune,
 // short cargo sombre (le pantalon est coupé au genou, la jambe du corps apparaît), claquettes noires.
@@ -49,7 +50,7 @@ export function dress(T, model, {cap = true} = {}) {
     if (kind === 'vest') {v.map = null; v.color.setHex(0xe8f23a); vests.push(v); v.onBeforeCompile = sh => garmentShader(sh, VEST, src); v.customProgramCacheKey = () => 'bl-vest-' + src;}
     if (kind === 'shorts') {v.color.setHex(0x272b33); v.onBeforeCompile = sh => garmentShader(sh, SHORTS, src, skin); v.customProgramCacheKey = () => 'bl-shorts-' + src + skin;}
     if (kind === 'slide') {v.color.setHex(0x1d1f22); v.onBeforeCompile = sh => garmentShader(sh, SLIDE, src, skin); v.customProgramCacheKey = () => 'bl-slide-' + src + skin;}
-    if (kind === 'skin') {v.color.multiplyScalar(m.userData.faceShader ? .92 : .7); if (m.onBeforeCompile) {v.onBeforeCompile = m.onBeforeCompile; v.customProgramCacheKey = m.customProgramCacheKey; v.userData.faceShader = m.userData.faceShader}} // peau plus foncée, comme sur la planche ; le visage dessiné suit
+    if (kind === 'skin' && !m.userData.faceShader) v.color.multiplyScalar(.7);
     if (kind === 'sole') {v.color.setHex(0x151515);}
     return v;
   };
@@ -59,8 +60,14 @@ export function dress(T, model, {cap = true} = {}) {
   SRC = meshes.some(o => o.geometry?.attributes.rest0) ? 'rest0' : 'position';
   // mollets et pieds nus de la couleur de la peau du modèle (même assombrissement que la peau)
   skinV = SKIN;
-  for (const o of meshes) for (const m of [].concat(o.material)) if (m && /Superhero/i.test(m.name)) {const c = m.color.clone().multiplyScalar(m.userData.faceShader ? .92 : .7); skinV = `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`}
+  for (const o of meshes) for (const m of [].concat(o.material)) if (m && /Superhero/i.test(m.name)) {const c = m.color.clone().multiplyScalar(m.userData.faceShader ? 1 : .7); skinV = `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`}
   for (const o of meshes) {
+    if (o.name==='Visage'){
+      const m=o.material.clone();
+      fitFace(T,m,'driver',o.material.expression);
+      o.material=m;
+      continue;
+    }
     if (/^Chain/.test(o.name)) {o.visible = false; continue}
     if (/_ink$/.test(o.name)) continue;
     const one = m => {const k = kindOf(m); return k ? patch(m, k) : m};
@@ -87,6 +94,26 @@ function addCap(T, model) {
   brim.scale.set(r[0] * 1.07, 1, r[2] * 1.15); brim.position.set(0, .012 * r[1] / .158, -r[2] * .6);
   const button = new T.Mesh(new T.SphereGeometry(.018 * r[0] / .152, 8, 6), dark); button.position.y = r[1] * .78;
   g.add(dome, brim, button);
+  // Galon, coutures et écusson en relief sur la calotte.
+  const gold = new T.MeshLambertMaterial({color:0xffc535});
+  const trim = new T.Mesh(new T.TorusGeometry(1,.024,6,32),gold);
+  trim.rotation.x=Math.PI/2;
+  trim.scale.set(r[0]*1.065,r[2]*1.074,r[0]);
+  trim.position.y=.018;g.add(trim);
+  for(const sign of [-1,1]){
+    const seam=new T.Mesh(new T.TorusGeometry(1,.015,5,22,Math.PI),dark);
+    seam.scale.set(r[0]*1.07,r[1]*.79,r[2]);
+    seam.rotation.y=sign*.86;g.add(seam);
+  }
+  const star=new T.Shape();
+  for(let k=0;k<10;k++){
+    const a=k*Math.PI/5,d=k%2?.042:.088;
+    star[k?'lineTo':'moveTo'](Math.sin(a)*d,Math.cos(a)*d);
+  }
+  star.closePath();
+  const badge = new T.Mesh(new T.ExtrudeGeometry(star,{depth:.009,bevelEnabled:false}),gold);
+  badge.position.set(0,r[1]*.36,-r[2]*.98);
+  badge.rotation.set(.54,Math.PI,0);g.add(badge);
   for (const m of [dome, brim]) {const o = new T.Mesh(m.geometry, ink); o.scale.copy(m.scale).multiplyScalar(1.06); o.position.copy(m.position); o.position.y -= .004; g.add(o)}
   g.traverse(o => {if (o.isMesh) {o.castShadow = true; o.frustumCulled = false}});
   g.name = 'cap';
