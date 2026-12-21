@@ -1,0 +1,17 @@
+.godot/
+build/
+quartier.json
+m1.glb
+motorcycle.glb
+yaounde.jpeg
+*.import
+*.uid
+m1_*.png
+motorcycle_*.jpg
+taxi.glb
+van.glb
+f1.glb
+m2.glb
+f1_*.png
+m2_*.png
+Textures/

@@ -1,4 +1,4 @@
-# Banana Land 🏍️
+# Babana Land 🏍️
 
 Jeu mobile en 3D : la vie d'un benskin (moto-taxi) à Yaoundé, Cameroun.
 

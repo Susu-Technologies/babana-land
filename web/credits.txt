@@ -1,0 +1,25 @@
+© contributeurs OpenStreetMap https://www.openstreetmap.org/copyright (ODbL) • SRTM via OpenTopoData
+# Crédits des assets — Babana Land
+
+Tous les assets ci-dessous sont sous licence **CC0 1.0 (domaine public)** : usage personnel et commercial libre, attribution non obligatoire (on crédite quand même). Licences vérifiées sur les pages sources le 2026-12-09. Script de re-téléchargement : `../tools/fetch_assets.sh`.
+
+| Fichier(s) | Contenu | Auteur / source | Licence |
+|---|---|---|---|
+| `models/vehicles/motorcycle.glb` | Moto café racer (version légère), pièces séparées : cadre, direction, roue avant, roue arrière | Grab3D — https://grab3d.com/models/vehicles/motorcycle/ | CC0 1.0 |
+| `models/vehicles/{taxi,sedan,van,truck,suv,hatchback-sports}.glb` + `Textures/colormap.png` | Voitures (dont le taxi jaune) | Kenney — Car Kit 3.1 — https://kenney.nl/assets/car-kit | CC0 1.0 |
+| `models/buildings/building-a…n.glb` + `Textures/colormap.png` | Bâtiments commerciaux | Kenney — City Kit Commercial 2.1 — https://kenney.nl/assets/city-kit-commercial | CC0 1.0 |
+| `models/props/detail-parasol-*.glb`, `detail-awning.glb` | Parasols du marché, auvent | Kenney — City Kit Commercial 2.1 | CC0 1.0 |
+| `audio/curb_hit*.ogg`, `bump_light.ogg`, `crash.ogg` | Chocs (bordure, bosse, chute). `bump_light.ogg` sert aussi de signal de paiement, joué à deux hauteurs. | Kenney — Impact Sounds — https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+
+Le son du moteur et le klaxon sont synthétisés en code (`scripts/Audio/EngineSound.cs`), aucun fichier tiers.
+
+Les fichiers `*_basecolor.jpg`, `*_normal.jpg`, `*_roughness.jpg` à côté des `.glb` sont extraits automatiquement par l'import Godot depuis les `.glb` ci-dessus (même licence).
+
+## Personnages Babana Land (godot/assets/models/characters/banana/)
+- Corps, visages, cheveux : **Universal Base Characters** par Quaternius — CC0 1.0 (https://quaternius.com/packs/universalbasecharacters.html).
+- Animations : **Universal Animation Library** par Quaternius — CC0 1.0 (https://quaternius.itch.io/universal-animation-library).
+- Proportions chibi, vêtements streetwear (t-shirts tie-dye, pantalons larges, baskets), chaînes : générés par `godot/tools/characters/chibify.py` (Blender 5.3, headless).
+
+Contains modified Copernicus Sentinel data 2024. Image Sentinel-2 L2A S2A_32NQK_20241201_0_L2A, 1er décembre 2024.
+Hauteurs estimées, Google Research Open Buildings 2.5D Temporal Dataset (2023), ODbL.
+https://sites.research.google/gr/open-buildings/temporal

@@ -1,0 +1,119 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Babana Land – Mvog-Mbi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+/* VOICE: rue de Yaoundé, camfranglais, bande dessinée ensoleillée
+   IDEA: le vrai Mvog-Mbi vu depuis la moto, avec l'interface en cartes crème de l'image 5
+   PICTURE: le monde 3D plein écran ; cartes crème à contour brun, gros boutons ronds GAZ / FREIN / KLAXON
+   COLOUR and TYPE: crème #FFF4DC, contour vert forêt #14301F, jaune banane #FFC93C, orange latérite #E2652B ; Baloo 2
+   LAYOUT: argent + essence en haut à gauche, mini-carte ronde en haut à droite, mission au centre, commandes en bas */
+:root{--ink:#14301F;--cream:#FFF4DC;--sun:#FFC93C;--red:#d8432a;--orange:#E2652B}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;font:16px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.card{background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+#hud{position:fixed;left:10px;top:10px;padding:6px 14px 8px;z-index:10;width:min(46vw,230px)}
+#hud b{display:block;font-size:22px;line-height:1;color:#e0a100;-webkit-text-stroke:1px var(--ink);text-shadow:2px 2px 0 var(--ink);font-weight:800}
+#money{font-weight:800;font-size:20px;line-height:1.3}
+.fuel{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.fuel .bar{flex:1;height:12px;border:2px solid var(--ink);border-radius:7px;background:#e9dcc0;overflow:hidden}
+.fuel .bar i{display:block;height:100%;width:100%;background:#4cbf4a}
+#map{position:fixed;right:10px;top:10px;width:150px;height:150px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:#e8c79a;z-index:10}
+#mission{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10;padding:6px 14px;font-weight:700;font-size:15px;max-width:min(52vw,520px);text-align:center}
+#mission .arrow{display:inline-block;font-size:22px;line-height:1;transition:transform .1s;color:var(--red)}
+#speed{position:fixed;right:12px;bottom:206px;z-index:10;padding:2px 12px;font-weight:800;font-size:20px}
+#speed small{font-size:12px}
+#joy{position:fixed;left:18px;bottom:18px;width:136px;height:136px;border-radius:50%;background:rgba(255,243,214,.55);border:3px solid var(--ink);z-index:10;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--cream);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+.rb{position:fixed;z-index:10;border-radius:50%;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:800 17px "Baloo 2",system-ui,sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer}
+.rb.on{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#gaz{right:18px;bottom:22px;width:96px;height:96px;background:var(--sun);font-size:20px}
+#frein{right:124px;bottom:16px;width:80px;height:80px;background:var(--red);color:#fff}
+#pim{right:40px;bottom:128px;width:66px;height:66px;background:var(--orange)}
+#dlg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;padding:10px 14px;width:min(94vw,460px);display:none}
+#dlg p{margin:0 0 8px;font-weight:600}
+#dlg .info{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}#dlg .info span{background:#f3e3c0;border:2px solid var(--ink);border-radius:10px;padding:0 7px;font-size:12px;font-weight:700}
+.rep{font-size:13px;font-weight:700}
+#dlg p b{color:#b5402a}
+#dlg .row{display:flex;gap:8px;flex-wrap:wrap}
+button.t{flex:1 1 92px;min-height:44px;border:3px solid var(--ink);border-radius:14px;background:var(--sun);font:800 15px "Baloo 2",system-ui,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+button.t.alt{background:var(--cream)}button.t.no{background:#f2b3a8}
+button:focus-visible{outline:3px solid #1e7fd6;outline-offset:2px}
+#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:30;padding:12px 22px;text-align:center;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast b{display:block;font-size:30px;color:#2c8a2c}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 var(--ink)}
+.bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.bub.ex{background:var(--sun);border-radius:50%;width:34px;height:34px;padding:0;text-align:center;font-size:22px;line-height:29px;font-weight:800}
+.bub.lbl{background:var(--cream);font-size:13px}
+.bub.pas{background:#ffe0d6}
+@media(max-width:640px){#map{width:110px;height:110px}#hud b{font-size:18px}#money{font-size:17px}#mission{top:auto;bottom:250px;max-width:92vw;font-size:14px}#speed{bottom:200px}}
+
+/* ---------- accueil : une phrase, trois étapes, les commandes de l'appareil, un gros bouton */
+#intro{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:3vw;padding:14px;overflow:auto;touch-action:pan-y;
+ background:radial-gradient(circle at 78% 18%,#fff6c8 0 9vmin,#FFC93C 9.2vmin 16vmin,transparent 16.2vmin),repeating-conic-gradient(from 0deg at 78% 18%,#ffd866 0 8deg,#ffe48f 8deg 16deg)}
+#intro:before{content:"";position:absolute;left:0;right:0;bottom:0;height:22vh;background:#E2652B;border-top:5px solid var(--ink);clip-path:polygon(0 30%,18% 12%,40% 26%,63% 6%,82% 22%,100% 10%,100% 100%,0 100%)}
+/* benskineur 3D (mascot.js) : canvas transparent ajouté dès que le modèle m1 est chargé */
+#intro .mascot3d{position:relative;z-index:1;flex:none;height:min(80vh,580px);width:min(40vh,290px);opacity:0;transition:opacity .5s;pointer-events:none}
+#intro .mascot3d.on{opacity:1}
+#intro.mascotPending{padding-left:calc(14px + 3vw + min(40vh,290px))}
+.w-card{position:relative;z-index:1;width:min(94vw,500px);background:var(--cream);border:4px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:18px 20px 14px;text-align:center}
+.w-card h1{margin:0;font:900 clamp(40px,8vw,62px)/.95 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;color:var(--sun);-webkit-text-stroke:2px var(--ink);text-shadow:0 5px 0 var(--ink);transform:rotate(-2deg)}
+.w-place{margin:8px 0 6px;font-weight:800;color:var(--orange);letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.w-pitch{margin:0 0 12px;font-weight:700;font-size:18px;line-height:1.3}
+.w-steps{list-style:none;display:flex;gap:8px;margin:0 0 12px;padding:0}
+.w-steps li{flex:1;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 4px 6px;font-weight:800;font-size:14px;line-height:1.15;position:relative}
+.w-steps li b{position:absolute;left:-7px;top:-9px;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;border:2.5px solid var(--ink);font-size:14px;line-height:21px}
+.w-steps svg{display:block;width:54px;height:54px;margin:0 auto 4px}
+.w-ctrl{display:none;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-weight:700;font-size:15px}
+.touch .w-ctrl.touch,.keys .w-ctrl.keys{display:flex}
+.w-ctrl span{display:inline-flex;align-items:center;gap:6px}
+kbd{display:inline-block;min-width:28px;padding:1px 7px;border:2.5px solid var(--ink);border-bottom-width:5px;border-radius:8px;background:#fff;font:800 15px "Baloo 2",system-ui,sans-serif;text-align:center}
+.pill{display:inline-block;font-style:normal;padding:2px 10px;border:2.5px solid var(--ink);border-radius:99px;background:var(--sun);font-weight:800}
+.pill.joy{background:#fff}
+.w-go{--p:0%;display:block;width:100%;min-height:64px;margin:0 auto;border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);font:900 28px "Baloo 2",system-ui,sans-serif;color:var(--ink);cursor:pointer;
+ background:linear-gradient(90deg,var(--sun) var(--p),#f1e4c2 var(--p))}
+.w-go:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.w-go:disabled{cursor:progress;color:#14301f99}
+.w-go:not(:disabled){animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{box-shadow:0 6px 0 var(--ink),0 0 0 10px #ffc93c88}}
+#ltxt{display:block;min-height:18px;margin:6px 0 0;font-size:13px;font-weight:700;color:#14301fb0}
+#newGame{margin:4px auto 0;background:none;border:0;font:700 14px "Baloo 2",system-ui,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer}
+#newGame[hidden]{display:none}
+.w-card summary{cursor:pointer}.w-card footer{margin-top:8px;font-size:11px;opacity:.7}.w-card footer a{color:inherit}
+/* Sur téléphone, le soleil passe à gauche : son centre clair tombait entre les jambes du personnage. */
+@media(max-width:760px){#intro{background:radial-gradient(circle at 20% 11%,#fff6c8 0 9vmin,#FFC93C 9.2vmin 16vmin,transparent 16.2vmin),repeating-conic-gradient(from 0deg at 20% 11%,#ffd866 0 8deg,#ffe48f 8deg 16deg);flex-direction:column;justify-content:flex-start;gap:0}#intro .mascot3d{height:clamp(110px,21vh,190px);width:clamp(70px,13vh,120px);margin:0 0 -14px;align-self:flex-end;margin-right:max(4vw,calc(50% - 230px))}#intro.mascotPending{padding-left:14px;padding-top:calc(14px + clamp(110px,21vh,190px) - 14px)}}
+@media(max-width:420px){.w-card{padding:14px 12px 10px}.w-pitch{font-size:16px}.w-steps li{font-size:12.5px}.w-steps svg{width:44px;height:44px}}
+@media(max-height:560px){#intro{align-items:flex-start}.w-card{padding:10px 14px}.w-card h1{font-size:38px}.w-pitch{font-size:15px;margin-bottom:8px}.w-steps svg{width:36px;height:36px}.w-go{min-height:50px;font-size:22px}#intro .mascot3d{height:88vh;width:44vh}}
+@media(prefers-reduced-motion:reduce){.w-go{animation:none!important}}
+</style>
+<script src="mvog-data.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="town.css"></head><body class="intro">
+<div id="intro">
+<main class="w-card"><h1>Babana Land</h1><p class="w-place">Mvog-Mbi · Yaoundé</p>
+<p class="w-pitch">Prends des clients, gagne des FCFA.</p>
+<ol class="w-steps"><li><b>1</b><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4a20 20 0 0 1 20 20c0 13-12 18-16 26-1 2-7 2-8 0-4-8-16-13-16-26A20 20 0 0 1 30 4z" fill="#FFC93C" stroke="#14301F" stroke-width="4"/><path d="M30 13v15" stroke="#14301F" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="37" r="3.6" fill="#14301F"/></svg>Repère le « ! »</li><li><b>2</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="14" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><circle cx="44" cy="44" r="9" fill="#fff" stroke="#14301F" stroke-width="4"/><path d="M14 44l10-16h14l6 16M24 28l-4-8h8" fill="none" stroke="#E2652B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="14" r="4.5" fill="#14301F"/><path d="M52 19v13" stroke="#14301F" stroke-width="5" stroke-linecap="round"/><path d="M3 56h54" stroke="#14301F" stroke-width="4" stroke-linecap="round"/></svg>Arrête-toi</li><li><b>3</b><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#E2652B" stroke="#14301F" stroke-width="4"/><path d="M30 13l13 15h-8v16H25V28h-8z" fill="#fff" stroke="#14301F" stroke-width="3.5" stroke-linejoin="round"/></svg>Suis la carte</li></ol>
+<p class="w-ctrl touch"><span>Maintiens <i class="pill">GAZ</i></span><span>+ tourne au <i class="pill joy">joystick</i></span></p>
+<p class="w-ctrl keys"><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> rouler</span><span><kbd>Espace</kbd> klaxon</span></p>
+<button id="goSoon" class="w-go" disabled>Jouer</button><small id="ltxt">Mvog-Mbi se construit… 0 %</small><button id="newGame" hidden>Nouvelle partie</button>
+<footer><span id="lmode"></span><details><summary>© contributeurs OpenStreetMap · Crédits</summary>Carte sous licence ODbL · Relief SRTM · Contains modified Copernicus Sentinel data 2024</details><span class="classic"><a href="classic.html">Ancien parcours</a></span></footer></main></div>
+<script>document.documentElement.classList.add(matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches)?'touch':'keys')</script>
+
+<script>
+if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){
+ const previous=navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(previous)location.reload()});
+ navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
+addEventListener('error',e=>{
+ // Les extensions et les navigateurs intégrés (Facebook, WhatsApp) signalent aussi leurs propres erreurs : on les ignore.
+ if(!e.message||/^Script error|ResizeObserver/.test(e.message)||e.filename&&!e.filename.startsWith(location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')))return;
+ const msg=document.createElement('p');
+ msg.style='position:fixed;top:20%;left:10%;right:10%;background:#fff4da;color:#422;padding:24px;z-index:200';
+ msg.textContent='Babana Land • '+e.message+' (ligne '+e.lineno+')';
+ document.body.appendChild(msg);
+});
+</script>
+<script nomodule>document.getElementById('ltxt').textContent='Ce navigateur est trop ancien pour le jeu. Mets-le à jour, ou ouvre le lien dans Chrome.'</script>
+<script type="module" src="bundle.js" onerror="document.getElementById('ltxt').textContent='Connexion coupée. Vérifie ton réseau, puis réessaie.';var b=document.getElementById('goSoon');b.textContent='Réessayer';b.disabled=false;b.onclick=function(){location.reload()}"></script>
+</body></html>

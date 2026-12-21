@@ -1,1 +1,46 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land</title><meta name="claude:search" content="Banana Land is a 3D browser driving game: you ride a moto-taxi through a city neighbourhood, pick up passengers, haggle fares and avoid potholes and nails. Stylized chunky big-headed characters, low-poly streets, touch joystick or keyboard controls. Similar to arcade taxi and delivery driving games."></head><body><script src="three.min.js"></script><script src="game.js"></script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Banana Land</title><meta name="claude:search" content="Banana Land is a 3D browser driving game: you ride a moto-taxi through a city neighbourhood, pick up passengers, haggle fares and avoid potholes and nails. Characters can be shown as toon-shaded 3D figures with black outlines or as flat hand-drawn cardboard cut-outs of everyday Cameroonian people. Touch joystick or keyboard controls; similar to arcade taxi and delivery driving games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+#load{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#2a1a10;color:#fff7e6;font:600 17px system-ui,-apple-system,Roboto,sans-serif;text-align:center;padding:20px}
+#load h1{margin:0;font-size:44px;color:#ffd23f;text-shadow:3px 3px 0 #000}
+#load .b{width:min(72vw,320px);height:10px;background:#553;border-radius:5px;overflow:hidden}
+#load i{display:block;height:100%;width:0;background:#ffd23f;transition:width .2s}
+#load small{font-weight:400;opacity:.8}
+#stylebtn{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:45;min-height:44px;padding:8px 16px;border-radius:22px;border:3px solid #2a1a10;background:#fff3d6;color:#2a1a10;font:700 15px system-ui,sans-serif;box-shadow:0 3px 0 #2a1a10;cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js"}}</script>
+</head><body>
+<div id="load"><h1>Banana Land</h1><div>Chargement des personnages…</div><div class="b"><i id="lbar"></i></div><small id="ltxt">0 Mo</small></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/loaders/GLTFLoader.js';
+import {clone} from 'https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/utils/SkeletonUtils.js';
+const names=['f1','m1','f2','m2','f3'],sizes=[2282328,1732972,2091540,1771176,2178296],got=names.map(()=>0);
+const total=sizes.reduce((a,b)=>a+b,0),bar=document.getElementById('lbar'),txt=document.getElementById('ltxt');
+const show=()=>{const n=got.reduce((a,b)=>a+b,0);bar.style.width=Math.min(100,n/total*100)+'%';txt.textContent=(n/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' Mo'};
+const loader=new GLTFLoader();
+// En ligne, les modèles sont des assets de l'artefact ; en local, ils sont dans models/.
+const BLOB={f1:'6e82f9fe35d1a663b690b4626398d5f0',m1:'45c8cf6120c6030bbe8c86eadaed5e2b',f2:'f4c892a1978ebf49a24c5a095116d00e',m2:'8c63a1f4a18067bd07b163941a985172',f3:'81780f13116b303f8180b114abc3ae6c'};
+const local=/^(127\.0\.0\.1|localhost|)$/.test(location.hostname);
+const url=n=>local?'models/'+n+'.glb':'/_blob/'+BLOB[n];
+try{
+  const models=await Promise.all(names.map((n,k)=>loader.loadAsync(url(n),e=>{got[k]=e.loaded;show()})));
+  // La scène est rendue en sortie linéaire : on garde les couleurs des textures telles quelles.
+  for(const g of models)g.scene.traverse(o=>{if(o.isMesh){for(const m of[].concat(o.material)){for(const k of['map','emissiveMap'])if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}m.envMapIntensity=0;if(/Chain|Gold/.test(m.name))m.metalness=.4;else{m.metalness=0;m.color.multiplyScalar(/Superhero/i.test(m.name)?1.6:/Eye/i.test(m.name)?1:1.15)}}}});
+  // Style choisi (bouton en haut) : 3D cartoon (ombres en aplats + contour) ou 2D carton.
+  let style='3d';try{style=localStorage.getItem('bl-style')||'3d'}catch(e){}
+  const grad=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+  const ink=new THREE.MeshBasicMaterial({color:0x1b120c,side:THREE.BackSide});
+  ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * 0.011;')};
+  for(const g of models){const add=[];g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;
+    o.material=[].concat(o.material).map(m=>{const t=new THREE.MeshToonMaterial({map:m.map||null,color:m.color,gradientMap:grad,transparent:m.transparent,alphaTest:m.alphaTest});t.name=m.name;return t});
+    if(o.material.length===1)o.material=o.material[0];
+    if(!/^Eye/.test(o.name)){const ol=new THREE.SkinnedMesh(o.geometry,ink);ol.name=o.name+'_ink';ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;add.push([o.parent,ol])}});
+    for(const[p,ol]of add)p.add(ol)}
+  window.THREE=THREE;window.BL={models,clone,style};
+  const sw=document.createElement('button');sw.id='stylebtn';sw.textContent=style==='2d'?'Persos : 2D carton ⇄ 3D':'Persos : 3D cartoon ⇄ 2D';
+  sw.onclick=()=>{try{localStorage.setItem('bl-style',style==='2d'?'3d':'2d')}catch(e){}location.reload()};
+  const s=document.createElement('script');s.src='game.js';s.onload=()=>{document.getElementById('load')?.remove();document.body.appendChild(sw)};document.body.appendChild(s);
+}catch(e){txt.textContent='Erreur de chargement : '+(e&&e.message||e);console.error(e)}
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+const {chromium}=require('playwright-core');
+(async()=>{
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});
+try{
+const page=await browser.newPage({hasTouch:true,viewport:{width:1100,height:680}});
+page.setDefaultTimeout(45000);
+page.on('pageerror',e=>console.log(e.stack));
+page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,300))});
+await page.goto('http://127.0.0.1:8137/classic.html');
+await page.waitForSelector('#play');
+await page.screenshot({path:'title.jpg'});
+await page.click('#play');
+await page.keyboard.down('ArrowUp');
+await page.waitForFunction(()=>/Vitesse [1-9]/.test(document.querySelector('#stats').innerText));
+await page.keyboard.up('ArrowUp');
+await page.screenshot({path:'ride.jpg'});
+await page.keyboard.press('m');
+await page.waitForSelector('#big');
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await page.waitForSelector('#dlg');
+console.log('Drive, map, pause OK');
+await page.evaluate(()=>navigator.serviceWorker.ready);
+await page.context().setOffline(true);
+await page.setViewportSize({width:390,height:844});
+await page.reload();
+await page.waitForSelector('#play');
+console.log(await page.innerText('#play'));
+await page.screenshot({path:'phone.jpg'});
+await page.click('#play');
+await page.waitForSelector('#stats b');
+await page.locator('#gas').tap();
+const touch=await page.context().newCDPSession(page);
+const box=await page.locator('#gas').boundingBox();
+await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+45,y:box.y+45}]});
+await page.waitForFunction(()=>/Vitesse [1-9]/.test(document.querySelector('#stats').innerText));
+await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+await page.screenshot({path:'mobile.jpg'});
+console.log('Touch OK');
+}finally{await browser.close()}
+})();
